@@ -1,0 +1,13 @@
+{
+  "name": "silkalog",
+  "version": "1.0.0",
+  "description": "SiłkaLog - dziennik siłowni i diety na iPhone",
+  "private": true,
+  "dependencies": {
+    "@capacitor/core": "^6.0.0",
+    "@capacitor/ios": "^6.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.0.0"
+  }
+}

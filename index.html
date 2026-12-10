@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d0f14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SiłkaLog" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>SiłkaLog — Dziennik Siłowni</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="header-left">
+        <span class="brand-dot"></span>
+        <h1 id="header-title">Trening</h1>
+      </div>
+      <div id="header-actions" class="header-actions"></div>
+    </header>
+
+    <!-- Rest Timer Banner (floating when active) -->
+    <div id="rest-timer-bar" class="rest-timer-bar hidden" aria-live="polite">
+      <div class="rest-timer-info">
+        <span class="rest-label">Przerwa</span>
+        <span id="rest-countdown" class="rest-time">01:30</span>
+      </div>
+      <div class="rest-progress-track">
+        <div id="rest-progress-fill" class="rest-progress-fill"></div>
+      </div>
+      <div class="rest-controls">
+        <button type="button" id="rest-add-15" class="btn-chip">+15s</button>
+        <button type="button" id="rest-skip" class="btn-chip btn-chip-danger">Pomiń</button>
+      </div>
+    </div>
+
+    <!-- Main Content Views -->
+    <main class="app-main">
+      <!-- TAB 1: TRENING -->
+      <section id="view-workout" class="view active">
+        <div id="workout-empty" class="empty-state hidden">
+          <div class="empty-icon">🏋️</div>
+          <h2>Gotowy na trening?</h2>
+          <p>Rozpocznij nową sesję, zapisuj serie, ciężar i powtórzenia. Dane zapisują się automatycznie na Twoim iPhonie.</p>
+          <div class="quick-templates">
+            <button type="button" class="template-pill" data-template="Push">Push</button>
+            <button type="button" class="template-pill" data-template="Pull">Pull</button>
+            <button type="button" class="template-pill" data-template="Nogi">Nogi</button>
+            <button type="button" class="template-pill" data-template="FBW">FBW</button>
+            <button type="button" class="template-pill" data-template="Góra">Góra</button>
+            <button type="button" class="template-pill" data-template="Dół">Dół</button>
+          </div>
+          <button type="button" id="btn-start-workout" class="btn-primary btn-lg">
+            + Rozpocznij trening
+          </button>
+        </div>
+
+        <div id="workout-active" class="hidden">
+          <div class="workout-meta-card">
+            <div class="workout-meta-top">
+              <input id="workout-name-input" type="text" class="workout-name-input" placeholder="Nazwa treningu (np. Push)" maxlength="40" />
+              <span id="workout-duration" class="duration-badge">00:00</span>
+            </div>
+            <div class="workout-stats-row">
+              <div class="mini-stat">
+                <span class="mini-stat-val" id="stat-exercises">0</span>
+                <span class="mini-stat-lbl">Ćwiczeń</span>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat-val" id="stat-sets">0</span>
+                <span class="mini-stat-lbl">Serii</span>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat-val" id="stat-volume">0 kg</span>
+                <span class="mini-stat-lbl">Objętość</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Rest Timer Presets -->
+          <div class="rest-presets-row">
+            <span class="rest-presets-label">Stoper:</span>
+            <button type="button" class="btn-timer-preset" data-seconds="60">60s</button>
+            <button type="button" class="btn-timer-preset" data-seconds="90">90s</button>
+            <button type="button" class="btn-timer-preset" data-seconds="120">2m</button>
+            <button type="button" class="btn-timer-preset" data-seconds="180">3m</button>
+          </div>
+
+          <!-- Exercises List -->
+          <div id="active-exercises-list" class="exercises-container"></div>
+
+          <div class="workout-bottom-actions">
+            <button type="button" id="btn-add-exercise-to-workout" class="btn-secondary btn-lg">
+              + Dodaj ćwiczenie
+            </button>
+            <button type="button" id="btn-finish-workout" class="btn-primary btn-lg">
+              ✓ Zakończ i zapisz trening
+            </button>
+            <button type="button" id="btn-cancel-workout" class="btn-ghost-danger">
+              Anuluj trening
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: DIETA / JEDZENIE -->
+      <section id="view-food" class="view">
+        <div class="food-date-bar">
+          <button type="button" id="food-prev-day" class="btn-icon-sm" aria-label="Poprzedni dzień">‹</button>
+          <span id="food-current-date" class="food-date-label">Dzisiaj</span>
+          <button type="button" id="food-next-day" class="btn-icon-sm" aria-label="Następny dzień">›</button>
+        </div>
+
+        <div class="nutrition-summary-card">
+          <div class="kcal-header">
+            <div>
+              <div class="kcal-main"><span id="food-kcal-total">0</span> <span class="kcal-unit">/ <span id="food-kcal-goal">2500</span> kcal</span></div>
+              <div class="kcal-remaining" id="food-kcal-remaining">Zostało 2500 kcal</div>
+            </div>
+            <button type="button" id="btn-edit-kcal-goal" class="btn-chip">Cel</button>
+          </div>
+          <div class="kcal-progress-track">
+            <div id="food-kcal-bar" class="kcal-progress-fill" style="width:0%"></div>
+          </div>
+          <div class="macros-grid">
+            <div class="macro-pill">
+              <span class="macro-val" id="food-protein-total">0 g</span>
+              <span class="macro-lbl">Białko</span>
+            </div>
+            <div class="macro-pill">
+              <span class="macro-val" id="food-carbs-total">0 g</span>
+              <span class="macro-lbl">Węgle</span>
+            </div>
+            <div class="macro-pill">
+              <span class="macro-val" id="food-fat-total">0 g</span>
+              <span class="macro-lbl">Tłuszcze</span>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" id="btn-open-add-food" class="btn-primary btn-lg" style="margin-bottom: 14px;">
+          + Dodaj posiłek / jedzenie
+        </button>
+
+        <div id="food-entries-list" class="food-entries-list"></div>
+      </section>
+
+      <!-- TAB 3: HISTORIA -->
+      <section id="view-history" class="view">
+        <div id="history-summary" class="history-summary-grid"></div>
+        <div id="history-list" class="history-list"></div>
+      </section>
+
+      <!-- TAB 3: ĆWICZENIA -->
+      <section id="view-exercises" class="view">
+        <div class="search-bar-wrap">
+          <input id="exercise-search" type="search" class="search-input" placeholder="Szukaj ćwiczenia..." />
+          <button type="button" id="btn-new-custom-exercise" class="btn-icon-accent" title="Nowe ćwiczenie">+</button>
+        </div>
+        <div id="muscle-filter-row" class="filter-chips-row"></div>
+        <div id="exercises-catalog-list" class="catalog-list"></div>
+      </section>
+
+      <!-- TAB 4: USTAWIENIA -->
+      <section id="view-settings" class="view">
+        <div class="settings-card">
+          <h3>📱 Jak zainstalować na iPhone 11</h3>
+          <ol class="ios-guide">
+            <li>Otwórz tę stronę w przeglądarce <strong>Safari</strong> na iPhonie.</li>
+            <li>Kliknij ikonę <strong>Udostępnij</strong> (kwadrat ze strzałką w górę na dole ekranu).</li>
+            <li>Przewiń w dół i wybierz <strong>„Do ekranu początkowego”</strong> (Add to Home Screen).</li>
+            <li>Kliknij <strong>Dodaj</strong> — aplikacja pojawi się na pulpicie jak zwykła apka!</li>
+          </ol>
+        </div>
+
+        <div class="settings-card">
+          <h3>⚙️ Preferencje</h3>
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">Domyślny skok ciężaru</div>
+              <div class="setting-sub">Przyciski +/- przy serii</div>
+            </div>
+            <select id="setting-weight-step" class="select-compact">
+              <option value="1.25">1.25 kg</option>
+              <option value="2.5" selected>2.5 kg</option>
+              <option value="5">5 kg</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-title">Auto-stoper po serii</div>
+              <div class="setting-sub">Uruchamia przerwę po odhaczeniu serii</div>
+            </div>
+            <select id="setting-auto-rest" class="select-compact">
+              <option value="0">Wyłączony</option>
+              <option value="60">60 s</option>
+              <option value="90" selected>90 s</option>
+              <option value="120">120 s</option>
+              <option value="180">180 s</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="settings-card">
+          <h3>💾 Kopia zapasowa danych</h3>
+          <p class="settings-desc">Wszystkie treningi są zapisywane lokalnie w pamięci telefonu. Możesz wyeksportować je do pliku JSON lub wczytać kopię.</p>
+          <div class="settings-btn-group">
+            <button type="button" id="btn-export-data" class="btn-secondary">Eksportuj JSON</button>
+            <label class="btn-secondary file-upload-btn">
+              Importuj JSON
+              <input id="input-import-data" type="file" accept="application/json,.json" hidden />
+            </label>
+          </div>
+          <div class="settings-btn-group" style="margin-top: 10px;">
+            <button type="button" id="btn-load-demo" class="btn-ghost">Załaduj przykładowe dane</button>
+            <button type="button" id="btn-clear-all" class="btn-ghost-danger">Wyczyść wszystko</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Tab Bar (iOS style) -->
+    <nav class="tab-bar tab-bar-5" aria-label="Nawigacja główna">
+      <button type="button" class="tab-item active" data-tab="workout">
+        <span class="tab-icon">🏋️</span>
+        <span class="tab-label">Trening</span>
+      </button>
+      <button type="button" class="tab-item" data-tab="food">
+        <span class="tab-icon">🍽️</span>
+        <span class="tab-label">Dieta</span>
+      </button>
+      <button type="button" class="tab-item" data-tab="history">
+        <span class="tab-icon">📅</span>
+        <span class="tab-label">Historia</span>
+      </button>
+      <button type="button" class="tab-item" data-tab="exercises">
+        <span class="tab-icon">📊</span>
+        <span class="tab-label">Ćwiczenia</span>
+      </button>
+      <button type="button" class="tab-item" data-tab="settings">
+        <span class="tab-icon">⚙️</span>
+        <span class="tab-label">Opcje</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL: Wybór ćwiczenia do treningu -->
+  <div id="modal-pick-exercise" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close="modal-pick-exercise"></div>
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2>Wybierz ćwiczenie</h2>
+        <button type="button" class="modal-close" data-close="modal-pick-exercise">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="search-bar-wrap">
+          <input id="modal-exercise-search" type="search" class="search-input" placeholder="Wpisz nazwę lub partię..." />
+          <button type="button" id="btn-quick-add-from-modal" class="btn-icon-accent" title="Dodaj własne">+</button>
+        </div>
+        <div id="modal-muscle-chips" class="filter-chips-row"></div>
+        <div id="modal-exercise-list" class="modal-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Nowe własne ćwiczenie -->
+  <div id="modal-new-exercise" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close="modal-new-exercise"></div>
+    <div class="modal-sheet modal-sheet-sm">
+      <div class="modal-header">
+        <h2>Nowe ćwiczenie</h2>
+        <button type="button" class="modal-close" data-close="modal-new-exercise">✕</button>
+      </div>
+      <form id="form-new-exercise" class="modal-body form-stack">
+        <label class="form-label">
+          Nazwa ćwiczenia
+          <input id="new-ex-name" type="text" class="form-input" placeholder="np. Wyciskanie hantli na skosie" required maxlength="60" />
+        </label>
+        <label class="form-label">
+          Partia mięśniowa
+          <select id="new-ex-muscle" class="form-input">
+            <option value="Klatka">Klatka</option>
+            <option value="Plecy">Plecy</option>
+            <option value="Nogi">Nogi</option>
+            <option value="Barki">Barki</option>
+            <option value="Ramiona">Ramiona</option>
+            <option value="Brzuch">Brzuch</option>
+            <option value="Inne">Inne</option>
+          </select>
+        </label>
+        <button type="submit" class="btn-primary btn-lg">Zapisz ćwiczenie</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Szczegóły ćwiczenia / Progres -->
+  <div id="modal-exercise-detail" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close="modal-exercise-detail"></div>
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="detail-ex-title">Ćwiczenie</h2>
+        <button type="button" class="modal-close" data-close="modal-exercise-detail">✕</button>
+      </div>
+      <div id="detail-ex-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: Szczegóły treningu z historii -->
+  <div id="modal-workout-detail" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close="modal-workout-detail"></div>
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="detail-wo-title">Trening</h2>
+        <button type="button" class="modal-close" data-close="modal-workout-detail">✕</button>
+      </div>
+      <div id="detail-wo-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: Dodaj jedzenie -->
+  <div id="modal-add-food" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close="modal-add-food"></div>
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2>Dodaj jedzenie</h2>
+        <button type="button" class="modal-close" data-close="modal-add-food">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="food-mode-tabs food-mode-tabs-3">
+          <button type="button" class="food-mode-btn active" data-food-mode="catalog">Baza</button>
+          <button type="button" class="food-mode-btn" data-food-mode="scan">📷 Skanuj</button>
+          <button type="button" class="food-mode-btn" data-food-mode="custom">Ręcznie</button>
+        </div>
+
+        <div id="food-mode-catalog">
+          <input id="food-catalog-search" type="search" class="search-input" placeholder="Szukaj produktu (np. kurczak, ryż)..." style="width:100%; margin-bottom:10px;" />
+          <div id="food-catalog-list" class="modal-list"></div>
+        </div>
+
+        <div id="food-mode-scan" class="hidden">
+          <p class="settings-desc" style="margin-bottom:10px;">Zeskanuj kod kreskowy produktu (EAN) tylną kamerą lub wpisz numer z opakowania. Dane pobieramy z otwartej bazy Open Food Facts.</p>
+          <div id="barcode-reader" class="barcode-reader-box hidden"></div>
+          <div class="settings-btn-group" style="margin-bottom:12px;">
+            <button type="button" id="btn-start-scan" class="btn-primary">📷 Włącz kamerę</button>
+            <button type="button" id="btn-stop-scan" class="btn-secondary hidden">Zatrzymaj</button>
+          </div>
+          <div class="search-bar-wrap">
+            <input id="barcode-manual-input" type="text" inputmode="numeric" class="search-input" placeholder="Lub wpisz kod kreskowy (np. 590...)" />
+            <button type="button" id="btn-lookup-barcode" class="btn-secondary" style="min-height:44px;">Szukaj</button>
+          </div>
+          <div id="barcode-status" class="last-perf-hint hidden" style="margin-top:8px;"></div>
+        </div>
+
+        <form id="form-add-food" class="form-stack hidden">
+          <label class="form-label">
+            Nazwa posiłku / produktu
+            <input id="food-name-input" type="text" class="form-input" placeholder="np. Pierś z kurczaka z ryżem" required maxlength="60" />
+          </label>
+          <div class="form-row-2">
+            <label class="form-label">
+              Pora posiłku
+              <select id="food-meal-input" class="form-input">
+                <option value="Śniadanie">Śniadanie</option>
+                <option value="Obiad" selected>Obiad</option>
+                <option value="Kolacja">Kolacja</option>
+                <option value="Przekąska">Przekąska</option>
+              </select>
+            </label>
+            <label class="form-label">
+              Porcja (g / ml)
+              <input id="food-grams-input" type="text" inputmode="decimal" class="form-input" placeholder="np. 150" value="100" />
+            </label>
+          </div>
+          <div class="form-row-2">
+            <label class="form-label">
+              Kalorie (kcal)
+              <input id="food-kcal-input" type="text" inputmode="numeric" class="form-input" placeholder="np. 350" required />
+            </label>
+            <label class="form-label">
+              Białko (g)
+              <input id="food-protein-input" type="text" inputmode="decimal" class="form-input" placeholder="0" value="0" />
+            </label>
+          </div>
+          <div class="form-row-2">
+            <label class="form-label">
+              Węglowodany (g)
+              <input id="food-carbs-input" type="text" inputmode="decimal" class="form-input" placeholder="0" value="0" />
+            </label>
+            <label class="form-label">
+              Tłuszcze (g)
+              <input id="food-fat-input" type="text" inputmode="decimal" class="form-input" placeholder="0" value="0" />
+            </label>
+          </div>
+          <button type="submit" class="btn-primary btn-lg">Zapisz posiłek</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Cel kaloryczny -->
+  <div id="modal-kcal-goal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close="modal-kcal-goal"></div>
+    <div class="modal-sheet modal-sheet-sm">
+      <div class="modal-header">
+        <h2>Dzienny cel kalorii</h2>
+        <button type="button" class="modal-close" data-close="modal-kcal-goal">✕</button>
+      </div>
+      <form id="form-kcal-goal" class="modal-body form-stack">
+        <label class="form-label">
+          Cel kaloryczny (kcal)
+          <input id="input-kcal-goal" type="text" inputmode="numeric" class="form-input" value="2500" required />
+        </label>
+        <button type="submit" class="btn-primary btn-lg">Zapisz cel</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
+  <script src="app.js"></script>
+</body>
+</html>

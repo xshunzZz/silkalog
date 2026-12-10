@@ -1,0 +1,8 @@
+{
+  "appId": "pl.silkalog.app",
+  "appName": "SilkaLog",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never"
+  }
+}
