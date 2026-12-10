@@ -1,0 +1,56 @@
+name: Build iOS IPA (SiłkaLog)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Prepare web bundle in www/
+        run: |
+          mkdir -p www
+          cp index.html styles.css app.js manifest.webmanifest sw.js www/
+          cp -r icons www/
+
+      - name: Install Capacitor & add iOS platform
+        run: |
+          npm install
+          npx cap add ios
+          /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string 'Aparat jest potrzebny do skanowania kodów kreskowych produktów spożywczych.'" ios/App/App/Info.plist || /usr/libexec/PlistBuddy -c "Set :NSCameraUsageDescription 'Aparat jest potrzebny do skanowania kodów kreskowych produktów spożywczych.'" ios/App/App/Info.plist
+          npx cap sync ios
+
+      - name: Build unsigned iOS app
+        run: |
+          cd ios/App
+          xcodebuild -project App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package SilkaLog.ipa
+        run: |
+          mkdir -p Payload
+          cp -r ios/App/build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -r SilkaLog.ipa Payload
+
+      - name: Upload SilkaLog.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SilkaLog-iOS-IPA
+          path: SilkaLog.ipa
