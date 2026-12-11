@@ -11,21 +11,21 @@
 
   const DEFAULT_FOODS = [
     { id: 'f-chicken', name: 'Pierś z kurczaka (surowa)', kcal: 110, protein: 23, carbs: 0, fat: 1.3 },
-    { id: 'f-rice', name: 'Ryż biały (suchy)', kcal: 350, protein: 7, carbs: 78, fat: 0.7 },
-    { id: 'f-egg', name: 'Jajko kurze (1 szt. ~60g)', kcal: 143, protein: 12.6, carbs: 0.7, fat: 9.5 },
+    { id: 'f-rice', name: 'Ryż biały (suchy)', kcal: 350, protein: 7, carbs: 78, fat: 0.7, packageGrams: 100, unit: 'g' },
+    { id: 'f-egg', name: 'Jajko kurze', kcal: 143, protein: 12.6, carbs: 0.7, fat: 9.5, pieceGrams: 60, pieceLabel: 'Liczba jajek', defaultPieces: 2 },
     { id: 'f-oats', name: 'Płatki owsiane', kcal: 375, protein: 13, carbs: 62, fat: 7 },
-    { id: 'f-banana', name: 'Banan', kcal: 89, protein: 1.1, carbs: 23, fat: 0.3 },
-    { id: 'f-twarog', name: 'Twaróg chudy', kcal: 99, protein: 20, carbs: 3.5, fat: 0.5 },
-    { id: 'f-skyr', name: 'Skyr naturalny', kcal: 64, protein: 12, carbs: 4, fat: 0.2 },
-    { id: 'f-whey', name: 'Odżywka białkowa WPC', kcal: 390, protein: 78, carbs: 6, fat: 6 },
-    { id: 'f-bread', name: 'Chleb żytni razowy', kcal: 220, protein: 6.5, carbs: 45, fat: 1.5 },
+    { id: 'f-banana', name: 'Banan', kcal: 89, protein: 1.1, carbs: 23, fat: 0.3, pieceGrams: 120, pieceLabel: 'Liczba bananów', defaultPieces: 1 },
+    { id: 'f-twarog', name: 'Twaróg chudy', kcal: 99, protein: 20, carbs: 3.5, fat: 0.5, packageGrams: 250, unit: 'g' },
+    { id: 'f-skyr', name: 'Skyr naturalny', kcal: 64, protein: 12, carbs: 4, fat: 0.2, packageGrams: 150, unit: 'g' },
+    { id: 'f-whey', name: 'Odżywka białkowa WPC', kcal: 390, protein: 78, carbs: 6, fat: 6, pieceGrams: 30, pieceLabel: 'Liczba miarek (30g)', defaultPieces: 1 },
+    { id: 'f-bread', name: 'Chleb żytni / tostowy', kcal: 245, protein: 7.5, carbs: 47, fat: 2.2, pieceGrams: 30, pieceLabel: 'Liczba kromek', defaultPieces: 2 },
     { id: 'f-pasta', name: 'Makaron (suchy)', kcal: 355, protein: 12, carbs: 72, fat: 1.5 },
     { id: 'f-potato', name: 'Ziemniaki', kcal: 77, protein: 2, carbs: 17, fat: 0.1 },
     { id: 'f-salmon', name: 'Łosoś świeży', kcal: 208, protein: 20, carbs: 0, fat: 13 },
-    { id: 'f-pb', name: 'Masło orzechowe 100%', kcal: 590, protein: 26, carbs: 14, fat: 49 },
-    { id: 'f-mozzarella', name: 'Ser mozzarella light', kcal: 165, protein: 20, carbs: 2, fat: 8.5 },
-    { id: 'f-olive', name: 'Oliwa z oliwek', kcal: 884, protein: 0, carbs: 0, fat: 100 },
-    { id: 'f-milk', name: 'Mleko 2%', kcal: 50, protein: 3.3, carbs: 4.8, fat: 2 },
+    { id: 'f-pb', name: 'Masło orzechowe 100%', kcal: 590, protein: 26, carbs: 14, fat: 49, pieceGrams: 15, pieceLabel: 'Liczba łyżeczek (15g)', defaultPieces: 1 },
+    { id: 'f-mozzarella', name: 'Ser mozzarella light', kcal: 165, protein: 20, carbs: 2, fat: 8.5, packageGrams: 125, unit: 'g' },
+    { id: 'f-olive', name: 'Oliwa z oliwek', kcal: 884, protein: 0, carbs: 0, fat: 100, pieceGrams: 10, pieceLabel: 'Liczba łyżek (10g)', defaultPieces: 1 },
+    { id: 'f-milk', name: 'Mleko 2%', kcal: 50, protein: 3.3, carbs: 4.8, fat: 2, packageGrams: 250, unit: 'ml' },
   ];
 
   const MEAL_ORDER = ['Śniadanie', 'Obiad', 'Kolacja', 'Przekąska'];
@@ -852,6 +852,8 @@
   }
 
   let html5QrInstance = null;
+  let liveRotateTimer = null;
+  let isScanningRotatedFrame = false;
 
   function setBarcodeStatus(msg, isError = false) {
     const el = document.getElementById('barcode-status');
@@ -869,6 +871,30 @@
       Html5QrcodeSupportedFormats.UPC_E,
       Html5QrcodeSupportedFormats.CODE_128,
     ];
+  }
+
+  function captureRotatedFrameFile(video) {
+    return new Promise((resolve, reject) => {
+      if (!video || !video.videoWidth || !video.videoHeight) return reject(new Error('No video'));
+      const w = video.videoWidth;
+      const h = video.videoHeight;
+      const maxDim = 960;
+      const scale = Math.min(1, maxDim / Math.max(w, h));
+      const sw = Math.round(w * scale);
+      const sh = Math.round(h * scale);
+
+      const canvas = document.createElement('canvas');
+      canvas.width = sh;
+      canvas.height = sw;
+      const ctx = canvas.getContext('2d');
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.rotate(Math.PI / 2);
+      ctx.drawImage(video, -sw / 2, -sh / 2, sw, sh);
+      canvas.toBlob((blob) => {
+        if (!blob) return reject(new Error('Blob fail'));
+        resolve(new File([blob], 'frame.jpg', { type: 'image/jpeg' }));
+      }, 'image/jpeg', 0.85);
+    });
   }
 
   async function startBarcodeScanner() {
@@ -889,11 +915,10 @@
         { facingMode: 'environment' },
         {
           fps: 15,
-          qrbox: { width: 240, height: 240 },
           videoConstraints: {
             facingMode: 'environment',
-            width: { ideal: 1280 },
-            height: { ideal: 720 },
+            width: { ideal: 1920 },
+            height: { ideal: 1080 },
           },
         },
         async (decodedText) => {
@@ -903,7 +928,31 @@
         },
         () => {}
       );
-      setBarcodeStatus('Umieść kod w ramce (na puszce obróć ją poziomo lub użyj „📸 Zrób zdjęcie”).');
+
+      // Równoległe skanowanie klatek obróconych o 90°, żeby łapać pionowe kody na puszkach
+      clearInterval(liveRotateTimer);
+      liveRotateTimer = setInterval(async () => {
+        if (!html5QrInstance || isScanningRotatedFrame) return;
+        const video = readerEl.querySelector('video');
+        if (!video || video.readyState < 2) return;
+        isScanningRotatedFrame = true;
+        try {
+          const frameFile = await captureRotatedFrameFile(video);
+          const tempScanner = new Html5Qrcode('barcode-reader', formats ? { formatsToSupport: formats, verbose: false } : false);
+          const decoded = await tempScanner.scanFile(frameFile, false);
+          if (decoded && html5QrInstance) {
+            await stopBarcodeScanner();
+            document.getElementById('barcode-manual-input').value = decoded;
+            lookupBarcode(decoded);
+          }
+        } catch {
+          // Brak kodu w tej klatce
+        } finally {
+          isScanningRotatedFrame = false;
+        }
+      }, 650);
+
+      setBarcodeStatus('Skieruj aparat na kod (działa w pionie i poziomie z całego kadru).');
     } catch (err) {
       await stopBarcodeScanner();
       setBarcodeStatus('Nie udało się uruchomić kamery. Użyj „📸 Zrób zdjęcie” lub wpisz kod ręcznie poniżej.', true);
@@ -960,6 +1009,9 @@
   }
 
   async function stopBarcodeScanner() {
+    clearInterval(liveRotateTimer);
+    liveRotateTimer = null;
+    isScanningRotatedFrame = false;
     const readerEl = document.getElementById('barcode-reader');
     document.getElementById('btn-start-scan').classList.remove('hidden');
     document.getElementById('btn-stop-scan').classList.add('hidden');
@@ -973,6 +1025,98 @@
       html5QrInstance = null;
     }
     readerEl.classList.add('hidden');
+  }
+
+  function parseOffQuantity(p) {
+    let packageGrams = parseDecimal(p.product_quantity);
+    let unit = (p.product_quantity_unit || '').toLowerCase();
+
+    if (!packageGrams && p.quantity) {
+      const m = String(p.quantity).match(/([\d.,]+)\s*(ml|cl|l|g|kg)/i);
+      if (m) {
+        let num = parseDecimal(m[1]);
+        const u = m[2].toLowerCase();
+        if (u === 'l') { num *= 1000; unit = 'ml'; }
+        else if (u === 'cl') { num *= 10; unit = 'ml'; }
+        else if (u === 'kg') { num *= 1000; unit = 'g'; }
+        else { unit = u; }
+        packageGrams = num;
+      }
+    }
+    if (!unit) unit = 'g';
+
+    let pieceGrams = parseDecimal(p.serving_quantity);
+    let pieceLabel = 'Liczba porcji';
+    const nameLower = String(p.product_name_pl || p.product_name || '').toLowerCase();
+    const servingLower = String(p.serving_size || '').toLowerCase();
+
+    if (!pieceGrams && servingLower) {
+      const sm = servingLower.match(/([\d.,]+)\s*(g|ml)/i);
+      if (sm) pieceGrams = parseDecimal(sm[1]);
+    }
+
+    if (nameLower.includes('chleb') || nameLower.includes('tost') || servingLower.includes('kromk') || servingLower.includes('slice')) {
+      pieceLabel = 'Liczba kromek';
+      if (!pieceGrams) pieceGrams = 30;
+    } else if (nameLower.includes('bułk') || nameLower.includes('bulka')) {
+      pieceLabel = 'Liczba bułek';
+      if (!pieceGrams) pieceGrams = 60;
+    }
+
+    return {
+      packageGrams: packageGrams > 0 ? Math.round(packageGrams) : 0,
+      unit,
+      pieceGrams: pieceGrams > 0 ? Math.round(pieceGrams * 10) / 10 : 0,
+      pieceLabel,
+    };
+  }
+
+  function scaleFoodByGrams(grams) {
+    document.getElementById('food-grams-input').value = String(Math.round(grams * 10) / 10);
+    if (!selectedFoodBase) return;
+    const ratio = grams / 100;
+    document.getElementById('food-kcal-input').value = String(Math.round(selectedFoodBase.kcal * ratio));
+    document.getElementById('food-protein-input').value = String(Math.round(selectedFoodBase.protein * ratio * 10) / 10);
+    document.getElementById('food-carbs-input').value = String(Math.round(selectedFoodBase.carbs * ratio * 10) / 10);
+    document.getElementById('food-fat-input').value = String(Math.round(selectedFoodBase.fat * ratio * 10) / 10);
+  }
+
+  function applyFoodBaseToForm(foodBase) {
+    selectedFoodBase = foodBase;
+    document.getElementById('food-name-input').value = foodBase.name;
+
+    const chipsEl = document.getElementById('food-portion-chips');
+    const piecesBox = document.getElementById('food-pieces-box');
+    const chips = [];
+
+    const unit = foodBase.unit || 'g';
+    if (foodBase.packageGrams && foodBase.packageGrams > 0) {
+      chips.push({ label: `Całe (${foodBase.packageGrams} ${unit})`, grams: foodBase.packageGrams });
+      if (foodBase.packageGrams >= 200) {
+        chips.push({ label: `Połowa (${Math.round(foodBase.packageGrams / 2)} ${unit})`, grams: Math.round(foodBase.packageGrams / 2) });
+      }
+    }
+    chips.push({ label: `100 ${unit}`, grams: 100 });
+
+    chipsEl.innerHTML = chips.map((c, idx) => `
+      <button type="button" class="portion-chip ${idx === 0 ? 'active' : ''}" data-portion-grams="${c.grams}">${escapeHtml(c.label)}</button>
+    `).join('');
+    chipsEl.classList.remove('hidden');
+
+    if (foodBase.pieceGrams && foodBase.pieceGrams > 0) {
+      const defPieces = foodBase.defaultPieces || 1;
+      document.getElementById('food-piece-label').textContent = foodBase.pieceLabel || 'Liczba porcji / sztuk';
+      document.getElementById('food-pieces-input').value = String(defPieces);
+      document.getElementById('food-piece-weight-input').value = String(foodBase.pieceGrams);
+      piecesBox.classList.remove('hidden');
+      scaleFoodByGrams(defPieces * foodBase.pieceGrams);
+    } else {
+      piecesBox.classList.add('hidden');
+      const initialGrams = (foodBase.packageGrams && foodBase.packageGrams <= 1000) ? foodBase.packageGrams : 100;
+      scaleFoodByGrams(initialGrams);
+    }
+
+    setFoodModalMode('custom');
   }
 
   async function lookupBarcode(rawCode) {
@@ -1002,17 +1146,22 @@
       const protein = Math.round((Number(nut.proteins_100g) || 0) * 10) / 10;
       const carbs = Math.round((Number(nut.carbohydrates_100g) || 0) * 10) / 10;
       const fat = Math.round((Number(nut.fat_100g) || 0) * 10) / 10;
+      const meta = parseOffQuantity(p);
 
-      selectedFoodBase = { id: `barcode-${code}`, name, kcal, protein, carbs, fat };
-      document.getElementById('food-name-input').value = name;
-      document.getElementById('food-grams-input').value = '100';
-      document.getElementById('food-kcal-input').value = String(kcal);
-      document.getElementById('food-protein-input').value = String(protein);
-      document.getElementById('food-carbs-input').value = String(carbs);
-      document.getElementById('food-fat-input').value = String(fat);
       setBarcodeStatus('');
-      setFoodModalMode('custom');
-      showToast('Znaleziono produkt! Wpisz gramaturę.');
+      applyFoodBaseToForm({
+        id: `barcode-${code}`,
+        name,
+        kcal,
+        protein,
+        carbs,
+        fat,
+        packageGrams: meta.packageGrams,
+        unit: meta.unit,
+        pieceGrams: meta.pieceGrams,
+        pieceLabel: meta.pieceLabel,
+      });
+      showToast(meta.packageGrams ? `Znaleziono! Ustawiono ${meta.packageGrams} ${meta.unit}` : 'Znaleziono produkt!');
     } catch {
       setBarcodeStatus('Błąd połączenia z bazą Open Food Facts. Sprawdź internet.', true);
     }
@@ -1036,14 +1185,7 @@
   function selectFoodFromCatalog(foodId) {
     const f = DEFAULT_FOODS.find((x) => x.id === foodId);
     if (!f) return;
-    selectedFoodBase = f;
-    document.getElementById('food-name-input').value = f.name;
-    document.getElementById('food-grams-input').value = '100';
-    document.getElementById('food-kcal-input').value = String(f.kcal);
-    document.getElementById('food-protein-input').value = String(f.protein);
-    document.getElementById('food-carbs-input').value = String(f.carbs);
-    document.getElementById('food-fat-input').value = String(f.fat);
-    setFoodModalMode('custom');
+    applyFoodBaseToForm(f);
   }
 
   // Backup & Demo Data
@@ -1334,6 +1476,8 @@
       document.getElementById('food-protein-input').value = '0';
       document.getElementById('food-carbs-input').value = '0';
       document.getElementById('food-fat-input').value = '0';
+      document.getElementById('food-portion-chips').classList.add('hidden');
+      document.getElementById('food-pieces-box').classList.add('hidden');
       setFoodModalMode('catalog');
       renderFoodCatalog();
       openModal('modal-add-food');
@@ -1372,6 +1516,35 @@
       document.getElementById('food-carbs-input').value = String(Math.round(selectedFoodBase.carbs * ratio * 10) / 10);
       document.getElementById('food-fat-input').value = String(Math.round(selectedFoodBase.fat * ratio * 10) / 10);
     });
+
+    document.getElementById('food-portion-chips').addEventListener('click', (e) => {
+      const btn = e.target.closest('.portion-chip');
+      if (!btn) return;
+      document.querySelectorAll('#food-portion-chips .portion-chip').forEach((c) => c.classList.remove('active'));
+      btn.classList.add('active');
+      const grams = parseDecimal(btn.dataset.portionGrams);
+      scaleFoodByGrams(grams);
+    });
+
+    const syncFromPieces = () => {
+      const pieces = parseDecimal(document.getElementById('food-pieces-input').value);
+      const pw = parseDecimal(document.getElementById('food-piece-weight-input').value);
+      scaleFoodByGrams(pieces * pw);
+    };
+    document.getElementById('btn-piece-minus').addEventListener('click', () => {
+      const cur = parseDecimal(document.getElementById('food-pieces-input').value);
+      const next = Math.max(0.5, cur - (cur <= 1 ? 0.5 : 1));
+      document.getElementById('food-pieces-input').value = String(next);
+      syncFromPieces();
+    });
+    document.getElementById('btn-piece-plus').addEventListener('click', () => {
+      const cur = parseDecimal(document.getElementById('food-pieces-input').value);
+      const next = cur + 1;
+      document.getElementById('food-pieces-input').value = String(next);
+      syncFromPieces();
+    });
+    document.getElementById('food-pieces-input').addEventListener('input', syncFromPieces);
+    document.getElementById('food-piece-weight-input').addEventListener('input', syncFromPieces);
 
     document.getElementById('form-add-food').addEventListener('submit', (e) => {
       e.preventDefault();

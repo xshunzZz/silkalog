@@ -378,8 +378,23 @@
             </label>
             <label class="form-label">
               Porcja (g / ml)
-              <input id="food-grams-input" type="text" inputmode="decimal" class="form-input" placeholder="np. 150" value="100" />
+              <input id="food-grams-input" type="text" inputmode="decimal" class="form-input" placeholder="np. 500" value="100" />
             </label>
+          </div>
+          <div id="food-portion-chips" class="portion-chips-row hidden"></div>
+          <div id="food-pieces-box" class="pieces-box hidden">
+            <div class="pieces-row">
+              <span id="food-piece-label" class="pieces-label">Liczba kromek / sztuk</span>
+              <div class="stepper-box" style="width:130px;">
+                <button type="button" id="btn-piece-minus" class="stepper-btn">−</button>
+                <input id="food-pieces-input" type="text" inputmode="decimal" class="set-input" value="1" />
+                <button type="button" id="btn-piece-plus" class="stepper-btn">+</button>
+              </div>
+            </div>
+            <div class="pieces-sub-row">
+              <span>Waga 1 szt./kromki (g):</span>
+              <input id="food-piece-weight-input" type="text" inputmode="decimal" class="piece-weight-input" value="35" />
+            </div>
           </div>
           <div class="form-row-2">
             <label class="form-label">

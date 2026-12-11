@@ -1,4 +1,4 @@
-const CACHE_NAME = 'silkalog-v3';
+const CACHE_NAME = 'silkalog-v4';
 const ASSETS = [
   './',
   './index.html',
