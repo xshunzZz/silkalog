@@ -938,8 +938,9 @@
         isScanningRotatedFrame = true;
         try {
           const frameFile = await captureRotatedFrameFile(video);
-          const tempScanner = new Html5Qrcode('barcode-reader', formats ? { formatsToSupport: formats, verbose: false } : false);
+          const tempScanner = new Html5Qrcode('barcode-temp-reader', formats ? { formatsToSupport: formats, verbose: false } : false);
           const decoded = await tempScanner.scanFile(frameFile, false);
+          try { tempScanner.clear(); } catch {}
           if (decoded && html5QrInstance) {
             await stopBarcodeScanner();
             document.getElementById('barcode-manual-input').value = decoded;
@@ -990,7 +991,7 @@
     await stopBarcodeScanner();
     setBarcodeStatus('Odczytywanie kodu ze zdjęcia...');
     const formats = getSupportedBarcodeFormats();
-    const scanner = new Html5Qrcode('barcode-reader', formats ? { formatsToSupport: formats, verbose: false } : false);
+    const scanner = new Html5Qrcode('barcode-temp-reader', formats ? { formatsToSupport: formats, verbose: false } : false);
     try {
       let decodedText;
       try {
