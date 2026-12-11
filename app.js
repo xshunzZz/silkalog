@@ -860,6 +860,17 @@
     el.classList.toggle('hidden', !msg);
   }
 
+  function getSupportedBarcodeFormats() {
+    if (typeof Html5QrcodeSupportedFormats === 'undefined') return undefined;
+    return [
+      Html5QrcodeSupportedFormats.EAN_13,
+      Html5QrcodeSupportedFormats.EAN_8,
+      Html5QrcodeSupportedFormats.UPC_A,
+      Html5QrcodeSupportedFormats.UPC_E,
+      Html5QrcodeSupportedFormats.CODE_128,
+    ];
+  }
+
   async function startBarcodeScanner() {
     if (typeof Html5Qrcode === 'undefined') {
       setBarcodeStatus('Brak biblioteki skanera (sprawdź połączenie z internetem).', true);
@@ -872,10 +883,19 @@
     setBarcodeStatus('Uruchamianie kamery...');
 
     try {
-      html5QrInstance = new Html5Qrcode('barcode-reader');
+      const formats = getSupportedBarcodeFormats();
+      html5QrInstance = new Html5Qrcode('barcode-reader', formats ? { formatsToSupport: formats, verbose: false } : false);
       await html5QrInstance.start(
         { facingMode: 'environment' },
-        { fps: 10, qrbox: { width: 250, height: 130 } },
+        {
+          fps: 15,
+          qrbox: { width: 280, height: 140 },
+          videoConstraints: {
+            facingMode: 'environment',
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+          },
+        },
         async (decodedText) => {
           await stopBarcodeScanner();
           document.getElementById('barcode-manual-input').value = decodedText;
@@ -883,10 +903,26 @@
         },
         () => {}
       );
-      setBarcodeStatus('Skieruj aparat na kod kreskowy produktu.');
+      setBarcodeStatus('Trzymaj kod kreskowy poziomo w ramce (lub użyj „📸 Zrób zdjęcie”).');
     } catch (err) {
       await stopBarcodeScanner();
-      setBarcodeStatus('Nie udało się uruchomić kamery (wymagany HTTPS i zgoda na aparat). Możesz wpisać kod ręcznie poniżej.', true);
+      setBarcodeStatus('Nie udało się uruchomić kamery. Użyj „📸 Zrób zdjęcie” lub wpisz kod ręcznie poniżej.', true);
+    }
+  }
+
+  async function scanBarcodeFile(file) {
+    if (!file || typeof Html5Qrcode === 'undefined') return;
+    await stopBarcodeScanner();
+    setBarcodeStatus('Odczytywanie kodu ze zdjęcia...');
+    try {
+      const formats = getSupportedBarcodeFormats();
+      const scanner = new Html5Qrcode('barcode-reader', formats ? { formatsToSupport: formats, verbose: false } : false);
+      const decodedText = await scanner.scanFile(file, false);
+      scanner.clear();
+      document.getElementById('barcode-manual-input').value = decodedText;
+      lookupBarcode(decodedText);
+    } catch {
+      setBarcodeStatus('Nie udało się odczytać kodu ze zdjęcia. Zrób ostrzejsze zdjęcie z bliska lub wpisz numer ręcznie.', true);
     }
   }
 
@@ -924,7 +960,12 @@
       const p = data.product;
       const nut = p.nutriments || {};
       const name = p.product_name_pl || p.product_name || p.generic_name || `Produkt ${code}`;
-      const kcal = Math.round(Number(nut['energy-kcal_100g']) || (Number(nut['energy-kj_100g']) ? Number(nut['energy-kj_100g']) / 4.184 : 0));
+      const rawKj = Number(nut['energy-kj_100g']) || Number(nut['energy_100g']) || 0;
+      const kcal = Math.round(
+        nut['energy-kcal_100g'] !== undefined
+          ? Number(nut['energy-kcal_100g']) || 0
+          : rawKj / 4.184
+      );
       const protein = Math.round((Number(nut.proteins_100g) || 0) * 10) / 10;
       const carbs = Math.round((Number(nut.carbohydrates_100g) || 0) * 10) / 10;
       const fat = Math.round((Number(nut.fat_100g) || 0) * 10) / 10;
@@ -1277,6 +1318,10 @@
     document.getElementById('food-catalog-search').addEventListener('input', renderFoodCatalog);
     document.getElementById('btn-start-scan').addEventListener('click', startBarcodeScanner);
     document.getElementById('btn-stop-scan').addEventListener('click', stopBarcodeScanner);
+    document.getElementById('barcode-file-input').addEventListener('change', (e) => {
+      if (e.target.files[0]) scanBarcodeFile(e.target.files[0]);
+      e.target.value = '';
+    });
     document.getElementById('btn-lookup-barcode').addEventListener('click', () => {
       lookupBarcode(document.getElementById('barcode-manual-input').value);
     });

@@ -346,9 +346,13 @@
         <div id="food-mode-scan" class="hidden">
           <p class="settings-desc" style="margin-bottom:10px;">Zeskanuj kod kreskowy produktu (EAN) tylną kamerą lub wpisz numer z opakowania. Dane pobieramy z otwartej bazy Open Food Facts.</p>
           <div id="barcode-reader" class="barcode-reader-box hidden"></div>
-          <div class="settings-btn-group" style="margin-bottom:12px;">
+          <div class="settings-btn-group" style="margin-bottom:10px;">
             <button type="button" id="btn-start-scan" class="btn-primary">📷 Włącz kamerę</button>
             <button type="button" id="btn-stop-scan" class="btn-secondary hidden">Zatrzymaj</button>
+            <label class="btn-secondary file-upload-btn" style="cursor:pointer;">
+              📸 Zrób zdjęcie
+              <input id="barcode-file-input" type="file" accept="image/*" capture="environment" hidden />
+            </label>
           </div>
           <div class="search-bar-wrap">
             <input id="barcode-manual-input" type="text" inputmode="numeric" class="search-input" placeholder="Lub wpisz kod kreskowy (np. 590...)" />
