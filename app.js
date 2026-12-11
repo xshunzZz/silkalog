@@ -889,7 +889,7 @@
         { facingMode: 'environment' },
         {
           fps: 15,
-          qrbox: { width: 280, height: 140 },
+          qrbox: { width: 240, height: 240 },
           videoConstraints: {
             facingMode: 'environment',
             width: { ideal: 1280 },
@@ -903,25 +903,58 @@
         },
         () => {}
       );
-      setBarcodeStatus('Trzymaj kod kreskowy poziomo w ramce (lub użyj „📸 Zrób zdjęcie”).');
+      setBarcodeStatus('Umieść kod w ramce (na puszce obróć ją poziomo lub użyj „📸 Zrób zdjęcie”).');
     } catch (err) {
       await stopBarcodeScanner();
       setBarcodeStatus('Nie udało się uruchomić kamery. Użyj „📸 Zrób zdjęcie” lub wpisz kod ręcznie poniżej.', true);
     }
   }
 
+  function rotateImageFile90(file) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        const canvas = document.createElement('canvas');
+        canvas.width = img.height;
+        canvas.height = img.width;
+        const ctx = canvas.getContext('2d');
+        ctx.translate(canvas.width / 2, canvas.height / 2);
+        ctx.rotate(Math.PI / 2);
+        ctx.drawImage(img, -img.width / 2, -img.height / 2);
+        canvas.toBlob((blob) => {
+          if (!blob) return reject(new Error('Blob error'));
+          resolve(new File([blob], 'rotated.jpg', { type: 'image/jpeg' }));
+        }, 'image/jpeg', 0.92);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error('Image load error'));
+      };
+      img.src = url;
+    });
+  }
+
   async function scanBarcodeFile(file) {
     if (!file || typeof Html5Qrcode === 'undefined') return;
     await stopBarcodeScanner();
     setBarcodeStatus('Odczytywanie kodu ze zdjęcia...');
+    const formats = getSupportedBarcodeFormats();
+    const scanner = new Html5Qrcode('barcode-reader', formats ? { formatsToSupport: formats, verbose: false } : false);
     try {
-      const formats = getSupportedBarcodeFormats();
-      const scanner = new Html5Qrcode('barcode-reader', formats ? { formatsToSupport: formats, verbose: false } : false);
-      const decodedText = await scanner.scanFile(file, false);
+      let decodedText;
+      try {
+        decodedText = await scanner.scanFile(file, false);
+      } catch {
+        const rotated = await rotateImageFile90(file);
+        decodedText = await scanner.scanFile(rotated, false);
+      }
       scanner.clear();
       document.getElementById('barcode-manual-input').value = decodedText;
       lookupBarcode(decodedText);
     } catch {
+      try { scanner.clear(); } catch {}
       setBarcodeStatus('Nie udało się odczytać kodu ze zdjęcia. Zrób ostrzejsze zdjęcie z bliska lub wpisz numer ręcznie.', true);
     }
   }
