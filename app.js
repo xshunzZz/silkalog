@@ -851,9 +851,10 @@
     document.getElementById('form-add-food').classList.toggle('hidden', mode !== 'custom');
   }
 
-  let html5QrInstance = null;
-  let liveRotateTimer = null;
-  let isScanningRotatedFrame = false;
+  let barcodeStream = null;
+  let barcodeLoopTimer = null;
+  let isDecodingFrame = false;
+  let frameTickCount = 0;
 
   function setBarcodeStatus(msg, isError = false) {
     const el = document.getElementById('barcode-status');
@@ -862,121 +863,157 @@
     el.classList.toggle('hidden', !msg);
   }
 
-  function getSupportedBarcodeFormats() {
-    if (typeof Html5QrcodeSupportedFormats === 'undefined') return undefined;
-    return [
-      Html5QrcodeSupportedFormats.EAN_13,
-      Html5QrcodeSupportedFormats.EAN_8,
-      Html5QrcodeSupportedFormats.UPC_A,
-      Html5QrcodeSupportedFormats.UPC_E,
-      Html5QrcodeSupportedFormats.CODE_128,
-    ];
+  function isValidEan(code) {
+    if (!/^\d{8}$|^\d{12,13}$/.test(code)) return false;
+    const digits = code.split('').map(Number);
+    const check = digits.pop();
+    let sum = 0;
+    const len = digits.length;
+    for (let i = 0; i < len; i++) {
+      const weight = (len - i) % 2 === 1 ? 3 : 1;
+      sum += digits[i] * weight;
+    }
+    const calc = (10 - (sum % 10)) % 10;
+    return calc === check;
   }
 
-  function captureRotatedFrameFile(video) {
-    return new Promise((resolve, reject) => {
-      if (!video || !video.videoWidth || !video.videoHeight) return reject(new Error('No video'));
-      const w = video.videoWidth;
-      const h = video.videoHeight;
-      const maxDim = 960;
-      const scale = Math.min(1, maxDim / Math.max(w, h));
-      const sw = Math.round(w * scale);
-      const sh = Math.round(h * scale);
+  function decodeDataUrlWithQuagga(dataUrl) {
+    return new Promise((resolve) => {
+      if (typeof Quagga === 'undefined') return resolve(null);
+      Quagga.decodeSingle(
+        {
+          src: dataUrl,
+          numOfWorkers: 0,
+          locate: true,
+          inputStream: { size: 1000 },
+          locator: { patchSize: 'medium', halfSample: true },
+          decoder: {
+            readers: ['ean_reader', 'ean_8_reader', 'upc_reader', 'upc_e_reader'],
+          },
+        },
+        (result) => {
+          const code = result && result.codeResult && result.codeResult.code;
+          if (code && isValidEan(code)) resolve(code);
+          else resolve(null);
+        }
+      );
+    });
+  }
 
-      const canvas = document.createElement('canvas');
+  function captureVideoFrameDataUrl(video, rotate90) {
+    if (!video || !video.videoWidth || !video.videoHeight) return null;
+    const w = video.videoWidth;
+    const h = video.videoHeight;
+    const maxDim = 1000;
+    const scale = Math.min(1, maxDim / Math.max(w, h));
+    const sw = Math.round(w * scale);
+    const sh = Math.round(h * scale);
+
+    const canvas = document.createElement('canvas');
+    if (rotate90) {
       canvas.width = sh;
       canvas.height = sw;
       const ctx = canvas.getContext('2d');
       ctx.translate(canvas.width / 2, canvas.height / 2);
       ctx.rotate(Math.PI / 2);
       ctx.drawImage(video, -sw / 2, -sh / 2, sw, sh);
-      canvas.toBlob((blob) => {
-        if (!blob) return reject(new Error('Blob fail'));
-        resolve(new File([blob], 'frame.jpg', { type: 'image/jpeg' }));
-      }, 'image/jpeg', 0.85);
-    });
+    } else {
+      canvas.width = sw;
+      canvas.height = sh;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, sw, sh);
+    }
+    return canvas.toDataURL('image/jpeg', 0.85);
   }
 
   async function startBarcodeScanner() {
-    if (typeof Html5Qrcode === 'undefined') {
+    if (typeof Quagga === 'undefined') {
       setBarcodeStatus('Brak biblioteki skanera (sprawdź połączenie z internetem).', true);
       return;
     }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setBarcodeStatus('Przeglądarka nie udostępnia kamery (wymagany HTTPS). Wpisz kod ręcznie poniżej.', true);
+      return;
+    }
+
     const readerEl = document.getElementById('barcode-reader');
+    const videoEl = document.getElementById('barcode-video');
     readerEl.classList.remove('hidden');
     document.getElementById('btn-start-scan').classList.add('hidden');
     document.getElementById('btn-stop-scan').classList.remove('hidden');
     setBarcodeStatus('Uruchamianie kamery...');
 
     try {
-      const formats = getSupportedBarcodeFormats();
-      html5QrInstance = new Html5Qrcode('barcode-reader', formats ? { formatsToSupport: formats, verbose: false } : false);
-      await html5QrInstance.start(
-        { facingMode: 'environment' },
-        {
-          fps: 15,
-          videoConstraints: {
-            facingMode: 'environment',
-            width: { ideal: 1920 },
-            height: { ideal: 1080 },
-          },
+      barcodeStream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: {
+          facingMode: { ideal: 'environment' },
+          width: { ideal: 1920 },
+          height: { ideal: 1080 },
         },
-        async (decodedText) => {
-          await stopBarcodeScanner();
-          document.getElementById('barcode-manual-input').value = decodedText;
-          lookupBarcode(decodedText);
-        },
-        () => {}
-      );
+      });
+      videoEl.srcObject = barcodeStream;
+      await videoEl.play();
 
-      // Równoległe skanowanie klatek obróconych o 90°, żeby łapać pionowe kody na puszkach
-      clearInterval(liveRotateTimer);
-      liveRotateTimer = setInterval(async () => {
-        if (!html5QrInstance || isScanningRotatedFrame) return;
-        const video = readerEl.querySelector('video');
-        if (!video || video.readyState < 2) return;
-        isScanningRotatedFrame = true;
+      const track = barcodeStream.getVideoTracks()[0];
+      if (track && track.applyConstraints) {
+        track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+      }
+
+      frameTickCount = 0;
+      clearInterval(barcodeLoopTimer);
+      barcodeLoopTimer = setInterval(async () => {
+        if (!barcodeStream || isDecodingFrame || videoEl.readyState < 2) return;
+        isDecodingFrame = true;
         try {
-          const frameFile = await captureRotatedFrameFile(video);
-          const tempScanner = new Html5Qrcode('barcode-temp-reader', formats ? { formatsToSupport: formats, verbose: false } : false);
-          const decoded = await tempScanner.scanFile(frameFile, false);
-          try { tempScanner.clear(); } catch {}
-          if (decoded && html5QrInstance) {
-            await stopBarcodeScanner();
-            document.getElementById('barcode-manual-input').value = decoded;
-            lookupBarcode(decoded);
+          const rotate90 = frameTickCount % 2 === 1;
+          frameTickCount += 1;
+          const dataUrl = captureVideoFrameDataUrl(videoEl, rotate90);
+          if (!dataUrl) return;
+          const code = await decodeDataUrlWithQuagga(dataUrl);
+          if (code && barcodeStream) {
+            stopBarcodeScanner();
+            playBeep();
+            document.getElementById('barcode-manual-input').value = code;
+            lookupBarcode(code);
           }
-        } catch {
-          // Brak kodu w tej klatce
         } finally {
-          isScanningRotatedFrame = false;
+          isDecodingFrame = false;
         }
-      }, 650);
+      }, 280);
 
-      setBarcodeStatus('Skieruj aparat na kod (działa w pionie i poziomie z całego kadru).');
-    } catch (err) {
-      await stopBarcodeScanner();
+      setBarcodeStatus('Skanuję automatycznie — nakieruj na kod (ok. 15–25 cm od puszki).');
+    } catch {
+      stopBarcodeScanner();
       setBarcodeStatus('Nie udało się uruchomić kamery. Użyj „📸 Zrób zdjęcie” lub wpisz kod ręcznie poniżej.', true);
     }
   }
 
-  function rotateImageFile90(file) {
+  function fileToOrientedDataUrl(file, rotate90) {
     return new Promise((resolve, reject) => {
       const img = new Image();
       const url = URL.createObjectURL(file);
       img.onload = () => {
         URL.revokeObjectURL(url);
+        const maxDim = 1280;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const sw = Math.round(img.width * scale);
+        const sh = Math.round(img.height * scale);
         const canvas = document.createElement('canvas');
-        canvas.width = img.height;
-        canvas.height = img.width;
-        const ctx = canvas.getContext('2d');
-        ctx.translate(canvas.width / 2, canvas.height / 2);
-        ctx.rotate(Math.PI / 2);
-        ctx.drawImage(img, -img.width / 2, -img.height / 2);
-        canvas.toBlob((blob) => {
-          if (!blob) return reject(new Error('Blob error'));
-          resolve(new File([blob], 'rotated.jpg', { type: 'image/jpeg' }));
-        }, 'image/jpeg', 0.92);
+        if (rotate90) {
+          canvas.width = sh;
+          canvas.height = sw;
+          const ctx = canvas.getContext('2d');
+          ctx.translate(canvas.width / 2, canvas.height / 2);
+          ctx.rotate(Math.PI / 2);
+          ctx.drawImage(img, -sw / 2, -sh / 2, sw, sh);
+        } else {
+          canvas.width = sw;
+          canvas.height = sh;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, sw, sh);
+        }
+        resolve(canvas.toDataURL('image/jpeg', 0.9));
       };
       img.onerror = () => {
         URL.revokeObjectURL(url);
@@ -987,45 +1024,41 @@
   }
 
   async function scanBarcodeFile(file) {
-    if (!file || typeof Html5Qrcode === 'undefined') return;
-    await stopBarcodeScanner();
+    if (!file || typeof Quagga === 'undefined') return;
+    stopBarcodeScanner();
     setBarcodeStatus('Odczytywanie kodu ze zdjęcia...');
-    const formats = getSupportedBarcodeFormats();
-    const scanner = new Html5Qrcode('barcode-temp-reader', formats ? { formatsToSupport: formats, verbose: false } : false);
     try {
-      let decodedText;
-      try {
-        decodedText = await scanner.scanFile(file, false);
-      } catch {
-        const rotated = await rotateImageFile90(file);
-        decodedText = await scanner.scanFile(rotated, false);
+      const url0 = await fileToOrientedDataUrl(file, false);
+      let code = await decodeDataUrlWithQuagga(url0);
+      if (!code) {
+        const url90 = await fileToOrientedDataUrl(file, true);
+        code = await decodeDataUrlWithQuagga(url90);
       }
-      scanner.clear();
-      document.getElementById('barcode-manual-input').value = decodedText;
-      lookupBarcode(decodedText);
+      if (code) {
+        playBeep();
+        document.getElementById('barcode-manual-input').value = code;
+        lookupBarcode(code);
+      } else {
+        setBarcodeStatus('Nie udało się odczytać kodu ze zdjęcia. Zrób ostrzejsze zdjęcie z bliska lub wpisz numer ręcznie.', true);
+      }
     } catch {
-      try { scanner.clear(); } catch {}
-      setBarcodeStatus('Nie udało się odczytać kodu ze zdjęcia. Zrób ostrzejsze zdjęcie z bliska lub wpisz numer ręcznie.', true);
+      setBarcodeStatus('Błąd odczytu zdjęcia. Wpisz numer kodu ręcznie poniżej.', true);
     }
   }
 
-  async function stopBarcodeScanner() {
-    clearInterval(liveRotateTimer);
-    liveRotateTimer = null;
-    isScanningRotatedFrame = false;
-    const readerEl = document.getElementById('barcode-reader');
+  function stopBarcodeScanner() {
+    clearInterval(barcodeLoopTimer);
+    barcodeLoopTimer = null;
+    isDecodingFrame = false;
+    if (barcodeStream) {
+      barcodeStream.getTracks().forEach((t) => t.stop());
+      barcodeStream = null;
+    }
+    const videoEl = document.getElementById('barcode-video');
+    if (videoEl) videoEl.srcObject = null;
+    document.getElementById('barcode-reader').classList.add('hidden');
     document.getElementById('btn-start-scan').classList.remove('hidden');
     document.getElementById('btn-stop-scan').classList.add('hidden');
-    if (html5QrInstance) {
-      try {
-        await html5QrInstance.stop();
-        html5QrInstance.clear();
-      } catch {
-        // Ignore stop errors
-      }
-      html5QrInstance = null;
-    }
-    readerEl.classList.add('hidden');
   }
 
   function parseOffQuantity(p) {
