@@ -242,7 +242,7 @@
             <button type="button" id="btn-load-demo" class="btn-ghost">Załaduj przykładowe dane</button>
             <button type="button" id="btn-clear-all" class="btn-ghost-danger">Wyczyść wszystko</button>
           </div>
-          <p class="settings-desc" style="margin-top:12px; margin-bottom:0; text-align:center;">Wersja aplikacji: <strong>v10</strong></p>
+          <p class="settings-desc" style="margin-top:12px; margin-bottom:0; text-align:center;">Wersja aplikacji: <strong>v11</strong></p>
         </div>
       </section>
     </main>
@@ -387,11 +387,16 @@
               <input id="barcode-file-input" type="file" accept="image/*" capture="environment" hidden />
             </label>
           </div>
+          <div id="scan-tools-row" class="settings-btn-group hidden" style="margin-bottom:10px;">
+            <button type="button" id="btn-scan-zoom" class="btn-secondary">🔍 Zoom 2× (wył.)</button>
+            <button type="button" id="btn-scan-torch" class="btn-secondary">🔦 Latarka</button>
+          </div>
           <div class="search-bar-wrap">
-            <input id="barcode-manual-input" type="text" inputmode="numeric" class="search-input" placeholder="Lub wpisz kod kreskowy (np. 590...)" />
+            <input id="barcode-manual-input" type="text" class="search-input" placeholder="Wpisz kod (590...) lub nazwę (np. Dzik)" />
             <button type="button" id="btn-lookup-barcode" class="btn-secondary" style="min-height:44px;">Szukaj</button>
           </div>
           <div id="barcode-status" class="last-perf-hint hidden" style="margin-top:8px;"></div>
+          <div id="off-search-results" class="modal-list hidden" style="margin-top:8px;"></div>
         </div>
 
         <form id="form-add-food" class="form-stack hidden">

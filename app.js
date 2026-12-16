@@ -927,6 +927,8 @@
   let barcodeLoopTimer = null;
   let isDecodingFrame = false;
   let frameTickCount = 0;
+  let scanZoomOn = false;
+  let scanTorchOn = false;
 
   function setBarcodeStatus(msg, isError = false) {
     const el = document.getElementById('barcode-status');
@@ -992,6 +994,7 @@
       scanCanvas.width = sh;
       scanCanvas.height = sw;
       scanCtx.save();
+      if ('filter' in scanCtx) scanCtx.filter = 'contrast(1.35) grayscale(1)';
       scanCtx.translate(scanCanvas.width / 2, scanCanvas.height / 2);
       scanCtx.rotate(Math.PI / 2);
       scanCtx.drawImage(video, -sw / 2, -sh / 2, sw, sh);
@@ -999,9 +1002,12 @@
     } else {
       scanCanvas.width = sw;
       scanCanvas.height = sh;
+      scanCtx.save();
+      if ('filter' in scanCtx) scanCtx.filter = 'contrast(1.35) grayscale(1)';
       scanCtx.drawImage(video, 0, 0, sw, sh);
+      scanCtx.restore();
     }
-    return scanCanvas.toDataURL('image/jpeg', 0.8);
+    return scanCanvas.toDataURL('image/jpeg', 0.85);
   }
 
   async function startBarcodeScanner() {
@@ -1037,6 +1043,11 @@
       if (track && track.applyConstraints) {
         track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
       }
+      scanZoomOn = false;
+      scanTorchOn = false;
+      document.getElementById('btn-scan-zoom').textContent = '🔍 Zoom 2× (wył.)';
+      document.getElementById('btn-scan-torch').textContent = '🔦 Latarka';
+      document.getElementById('scan-tools-row').classList.remove('hidden');
 
       frameTickCount = 0;
       clearInterval(barcodeLoopTimer);
@@ -1128,6 +1139,8 @@
     clearInterval(barcodeLoopTimer);
     barcodeLoopTimer = null;
     isDecodingFrame = false;
+    scanZoomOn = false;
+    scanTorchOn = false;
     if (barcodeStream) {
       barcodeStream.getTracks().forEach((t) => t.stop());
       barcodeStream = null;
@@ -1135,6 +1148,7 @@
     const videoEl = document.getElementById('barcode-video');
     if (videoEl) videoEl.srcObject = null;
     document.getElementById('barcode-reader').classList.add('hidden');
+    document.getElementById('scan-tools-row').classList.add('hidden');
     document.getElementById('btn-start-scan').classList.remove('hidden');
     document.getElementById('btn-stop-scan').classList.add('hidden');
   }
@@ -1253,12 +1267,82 @@
     setFoodModalMode('custom');
   }
 
-  async function lookupBarcode(rawCode) {
-    const code = String(rawCode || '').replace(/\s+/g, '').trim();
-    if (!code) {
-      setBarcodeStatus('Wpisz lub zeskanuj numer kodu kreskowego.', true);
+  function offProductToFoodObj(p, code) {
+    const nut = p.nutriments || {};
+    const name = p.product_name_pl || p.product_name || p.generic_name || `Produkt ${code}`;
+    const rawKj = Number(nut['energy-kj_100g']) || Number(nut['energy_100g']) || 0;
+    const kcal = Math.round(
+      nut['energy-kcal_100g'] !== undefined
+        ? Number(nut['energy-kcal_100g']) || 0
+        : rawKj / 4.184
+    );
+    const meta = parseOffQuantity(p);
+    return {
+      id: `barcode-${code}`,
+      name,
+      kcal,
+      protein: Math.round((Number(nut.proteins_100g) || 0) * 10) / 10,
+      carbs: Math.round((Number(nut.carbohydrates_100g) || 0) * 10) / 10,
+      fat: Math.round((Number(nut.fat_100g) || 0) * 10) / 10,
+      fiber: Math.round((Number(nut.fiber_100g) || 0) * 10) / 10,
+      sugar: Math.round((Number(nut.sugars_100g) || 0) * 10) / 10,
+      satFat: Math.round((Number(nut['saturated-fat_100g']) || 0) * 10) / 10,
+      salt: Math.round((Number(nut.salt_100g) || 0) * 100) / 100,
+      brand: p.brands || '',
+      nutri: p.nutriscore_grade || '',
+      ingredients: p.ingredients_text_pl || p.ingredients_text || '',
+      packageGrams: meta.packageGrams,
+      unit: meta.unit,
+      pieceGrams: meta.pieceGrams,
+      pieceLabel: meta.pieceLabel,
+    };
+  }
+
+  let offSearchResultsCache = [];
+
+  async function searchOpenFoodFactsByName(query) {
+    const listEl = document.getElementById('off-search-results');
+    listEl.classList.add('hidden');
+    setBarcodeStatus(`Szukam „${query}” w bazie Open Food Facts...`);
+    try {
+      const url = `https://pl.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(query)}&search_simple=1&action=process&json=1&page_size=10`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('HTTP error');
+      const data = await res.json();
+      const products = (data.products || []).filter((p) => p.product_name_pl || p.product_name);
+      if (products.length === 0) {
+        setBarcodeStatus(`Nie znaleziono produktów dla „${query}”.`, true);
+        return;
+      }
+      offSearchResultsCache = products.map((p) => offProductToFoodObj(p, p.code || Date.now()));
+      setBarcodeStatus(`Znaleziono ${offSearchResultsCache.length} produktów:`);
+      listEl.innerHTML = offSearchResultsCache.map((f, idx) => `
+        <div class="catalog-item" data-off-idx="${idx}">
+          <div>
+            <div class="catalog-item-name">${escapeHtml(f.name)}${f.packageGrams ? ` (${f.packageGrams} ${f.unit})` : ''}</div>
+            <div class="catalog-item-sub">${f.brand ? `${escapeHtml(f.brand)} · ` : ''}100g: ${f.kcal} kcal · B ${f.protein}g · W ${f.carbs}g · T ${f.fat}g</div>
+          </div>
+          <span style="color:var(--accent); font-weight:700;">Wybierz</span>
+        </div>
+      `).join('');
+      listEl.classList.remove('hidden');
+    } catch {
+      setBarcodeStatus('Błąd wyszukiwania w Open Food Facts. Sprawdź internet.', true);
+    }
+  }
+
+  async function lookupBarcode(rawInput) {
+    const trimmed = String(rawInput || '').trim();
+    if (!trimmed) {
+      setBarcodeStatus('Wpisz kod kreskowy lub nazwę produktu.', true);
       return;
     }
+    if (!/^\d{6,14}$/.test(trimmed.replace(/\s+/g, ''))) {
+      searchOpenFoodFactsByName(trimmed);
+      return;
+    }
+    const code = trimmed.replace(/\s+/g, '');
+    document.getElementById('off-search-results').classList.add('hidden');
 
     if (barcodeCache[code]) {
       setBarcodeStatus('');
@@ -1276,49 +1360,13 @@
         setBarcodeStatus(`Nie znaleziono produktu o kodzie ${code}. Możesz dodać go ręcznie.`, true);
         return;
       }
-      const p = data.product;
-      const nut = p.nutriments || {};
-      const name = p.product_name_pl || p.product_name || p.generic_name || `Produkt ${code}`;
-      const rawKj = Number(nut['energy-kj_100g']) || Number(nut['energy_100g']) || 0;
-      const kcal = Math.round(
-        nut['energy-kcal_100g'] !== undefined
-          ? Number(nut['energy-kcal_100g']) || 0
-          : rawKj / 4.184
-      );
-      const protein = Math.round((Number(nut.proteins_100g) || 0) * 10) / 10;
-      const carbs = Math.round((Number(nut.carbohydrates_100g) || 0) * 10) / 10;
-      const fat = Math.round((Number(nut.fat_100g) || 0) * 10) / 10;
-      const fiber = Math.round((Number(nut.fiber_100g) || 0) * 10) / 10;
-      const sugar = Math.round((Number(nut.sugars_100g) || 0) * 10) / 10;
-      const satFat = Math.round((Number(nut['saturated-fat_100g']) || 0) * 10) / 10;
-      const salt = Math.round((Number(nut.salt_100g) || 0) * 100) / 100;
-      const meta = parseOffQuantity(p);
-
-      const foodObj = {
-        id: `barcode-${code}`,
-        name,
-        kcal,
-        protein,
-        carbs,
-        fat,
-        fiber,
-        sugar,
-        satFat,
-        salt,
-        brand: p.brands || '',
-        nutri: p.nutriscore_grade || '',
-        ingredients: p.ingredients_text_pl || p.ingredients_text || '',
-        packageGrams: meta.packageGrams,
-        unit: meta.unit,
-        pieceGrams: meta.pieceGrams,
-        pieceLabel: meta.pieceLabel,
-      };
+      const foodObj = offProductToFoodObj(data.product, code);
       barcodeCache[code] = foodObj;
       saveJSON(STORAGE_KEYS.BARCODE_CACHE, barcodeCache);
 
       setBarcodeStatus('');
       applyFoodBaseToForm(foodObj);
-      showToast(meta.packageGrams ? `Znaleziono! Ustawiono ${meta.packageGrams} ${meta.unit}` : 'Znaleziono produkt!');
+      showToast(foodObj.packageGrams ? `Znaleziono! Ustawiono ${foodObj.packageGrams} ${foodObj.unit}` : 'Znaleziono produkt!');
     } catch {
       setBarcodeStatus('Błąd połączenia z bazą Open Food Facts. Sprawdź internet.', true);
     }
@@ -1725,6 +1773,39 @@
     document.getElementById('food-catalog-search').addEventListener('input', renderFoodCatalog);
     document.getElementById('btn-start-scan').addEventListener('click', startBarcodeScanner);
     document.getElementById('btn-stop-scan').addEventListener('click', stopBarcodeScanner);
+    document.getElementById('btn-scan-zoom').addEventListener('click', async () => {
+      const track = barcodeStream && barcodeStream.getVideoTracks()[0];
+      if (!track || !track.applyConstraints) return;
+      scanZoomOn = !scanZoomOn;
+      try {
+        await track.applyConstraints({ advanced: [{ zoom: scanZoomOn ? 2 : 1 }] });
+        document.getElementById('btn-scan-zoom').textContent = scanZoomOn ? '🔍 Zoom 2× (wł.)' : '🔍 Zoom 2× (wył.)';
+      } catch {
+        scanZoomOn = false;
+        showToast('Zoom nie jest wspierany przez tę przeglądarkę');
+      }
+    });
+    document.getElementById('btn-scan-torch').addEventListener('click', async () => {
+      const track = barcodeStream && barcodeStream.getVideoTracks()[0];
+      if (!track || !track.applyConstraints) return;
+      scanTorchOn = !scanTorchOn;
+      try {
+        await track.applyConstraints({ advanced: [{ torch: scanTorchOn }] });
+        document.getElementById('btn-scan-torch').textContent = scanTorchOn ? '🔦 Latarka (wł.)' : '🔦 Latarka';
+      } catch {
+        scanTorchOn = false;
+        showToast('Latarka nie jest wspierana przez Safari');
+      }
+    });
+    document.getElementById('off-search-results').addEventListener('click', (e) => {
+      const item = e.target.closest('[data-off-idx]');
+      if (!item) return;
+      const foodObj = offSearchResultsCache[Number(item.dataset.offIdx)];
+      if (foodObj) {
+        setBarcodeStatus('');
+        applyFoodBaseToForm(foodObj);
+      }
+    });
     document.getElementById('barcode-file-input').addEventListener('change', (e) => {
       if (e.target.files[0]) scanBarcodeFile(e.target.files[0]);
       e.target.value = '';
