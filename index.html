@@ -122,8 +122,9 @@
             <div>
               <div class="kcal-main"><span id="food-kcal-total">0</span> <span class="kcal-unit">/ <span id="food-kcal-goal">2500</span> kcal</span></div>
               <div class="kcal-remaining" id="food-kcal-remaining">Zostało 2500 kcal</div>
+              <div class="kcal-remaining" id="food-weight-badge" style="color:var(--accent); font-weight:600;"></div>
             </div>
-            <button type="button" id="btn-edit-kcal-goal" class="btn-chip">Cel</button>
+            <button type="button" id="btn-edit-kcal-goal" class="btn-chip">Cel / Waga</button>
           </div>
           <div class="kcal-progress-track">
             <div id="food-kcal-bar" class="kcal-progress-fill" style="width:0%"></div>
@@ -244,7 +245,7 @@
             <button type="button" id="btn-load-demo" class="btn-ghost">Załaduj przykładowe dane</button>
             <button type="button" id="btn-clear-all" class="btn-ghost-danger">Wyczyść wszystko</button>
           </div>
-          <p class="settings-desc" style="margin-top:12px; margin-bottom:0; text-align:center;">Wersja aplikacji: <strong>v15</strong></p>
+          <p class="settings-desc" style="margin-top:12px; margin-bottom:0; text-align:center;">Wersja aplikacji: <strong>v16</strong></p>
         </div>
       </section>
     </main>
@@ -516,12 +517,26 @@
           </div>
           <div class="form-row-2">
             <label class="form-label">
-              Waga (kg)
+              Aktualna waga (kg)
               <input id="tdee-weight" type="text" inputmode="decimal" class="form-input" value="80" />
             </label>
             <label class="form-label">
+              Waga docelowa (kg)
+              <input id="tdee-target-weight" type="text" inputmode="decimal" class="form-input" value="75" />
+            </label>
+          </div>
+          <div class="form-row-2">
+            <label class="form-label">
               Wzrost (cm)
               <input id="tdee-height" type="text" inputmode="numeric" class="form-input" value="180" />
+            </label>
+            <label class="form-label">
+              Tempo zmiany
+              <select id="tdee-pace" class="form-input">
+                <option value="0.3">Spokojne (~0.3 kg/tydz.)</option>
+                <option value="0.5" selected>Standard (~0.5 kg/tydz.)</option>
+                <option value="0.7">Szybkie (~0.7 kg/tydz.)</option>
+              </select>
             </label>
           </div>
           <label class="form-label">
@@ -533,15 +548,7 @@
               <option value="1.725">Wysoka (5–6 treningów / tydz.)</option>
             </select>
           </label>
-          <label class="form-label">
-            Twój cel
-            <select id="tdee-goal" class="form-input">
-              <option value="-400">Redukcja (−400 kcal)</option>
-              <option value="-250">Lekka redukcja (−250 kcal)</option>
-              <option value="0" selected>Utrzymanie wagi (0 kcal)</option>
-              <option value="300">Masa mięśniowa (+300 kcal)</option>
-            </select>
-          </label>
+          <div id="tdee-estimate-info" class="last-perf-hint hidden" style="margin-bottom:0;"></div>
           <button type="button" id="btn-calc-tdee" class="btn-primary btn-lg">Przelicz i wstaw poniżej</button>
         </div>
 

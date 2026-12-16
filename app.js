@@ -926,6 +926,16 @@
     document.getElementById('food-kcal-remaining').textContent =
       diff >= 0 ? `Zostało ${diff} kcal` : `Przekroczono o ${Math.abs(diff)} kcal`;
 
+    const weightBadge = document.getElementById('food-weight-badge');
+    if (settings.currentWeight && settings.targetWeight) {
+      const cw = Number(settings.currentWeight);
+      const tw = Number(settings.targetWeight);
+      const modeTxt = tw < cw ? 'Redukcja' : tw > cw ? 'Masa' : 'Utrzymanie';
+      weightBadge.textContent = `Waga: ${formatWeight(cw)} kg → cel ${formatWeight(tw)} kg (${modeTxt})`;
+    } else {
+      weightBadge.textContent = 'Ustaw wagę i cel kaloryczny →';
+    }
+
     const bar = document.getElementById('food-kcal-bar');
     const pct = Math.min(100, Math.round((totalKcal / goal) * 100));
     bar.style.width = `${pct}%`;
@@ -2149,7 +2159,10 @@
       document.getElementById('input-protein-goal').value = String(settings.proteinGoal || 160);
       document.getElementById('input-carbs-goal').value = String(settings.carbsGoal || 280);
       document.getElementById('input-fat-goal').value = String(settings.fatGoal || 75);
-      document.getElementById('tdee-calc-box').classList.add('hidden');
+      if (settings.currentWeight) document.getElementById('tdee-weight').value = String(settings.currentWeight);
+      if (settings.targetWeight) document.getElementById('tdee-target-weight').value = String(settings.targetWeight);
+      document.getElementById('tdee-estimate-info').classList.add('hidden');
+      document.getElementById('tdee-calc-box').classList.toggle('hidden', Boolean(settings.currentWeight));
       openModal('modal-kcal-goal');
     });
 
@@ -2161,23 +2174,47 @@
       const sex = document.getElementById('tdee-sex').value;
       const age = Math.max(12, parseIntSafe(document.getElementById('tdee-age').value));
       const weight = Math.max(30, parseDecimal(document.getElementById('tdee-weight').value));
+      const targetWeight = Math.max(30, parseDecimal(document.getElementById('tdee-target-weight').value));
       const height = Math.max(120, parseIntSafe(document.getElementById('tdee-height').value));
       const act = parseFloat(document.getElementById('tdee-activity').value) || 1.55;
-      const goalDelta = parseInt(document.getElementById('tdee-goal').value, 10) || 0;
+      const pace = parseFloat(document.getElementById('tdee-pace').value) || 0.5;
 
-      // Wzór Mifflin-St Jeor
+      // Wzór Mifflin-St Jeor + automatyczny dobór deficytu/nadwyżki pod wagę docelową
       const bmr = 10 * weight + 6.25 * height - 5 * age + (sex === 'm' ? 5 : -161);
-      const targetKcal = Math.max(1200, Math.round((bmr * act + goalDelta) / 10) * 10);
-      const proteinPerKg = goalDelta < 0 ? 2.2 : 2.0;
+      const tdee = bmr * act;
+      const diffKg = targetWeight - weight;
+      let goalDelta = 0;
+      let modeLabel = 'Utrzymanie wagi';
+      if (diffKg < -0.2) {
+        goalDelta = -Math.round((pace * 7700) / 7);
+        modeLabel = 'Redukcja';
+      } else if (diffKg > 0.2) {
+        goalDelta = Math.round(pace === 0.7 ? 450 : pace === 0.5 ? 320 : 220);
+        modeLabel = 'Masa mięśniowa';
+      }
+
+      const minSafe = sex === 'm' ? 1400 : 1200;
+      const targetKcal = Math.max(minSafe, Math.round((tdee + goalDelta) / 10) * 10);
+      const proteinPerKg = diffKg < -0.2 ? 2.2 : 2.0;
       const proteinG = Math.round(weight * proteinPerKg);
       const fatG = Math.round((targetKcal * 0.25) / 9);
       const carbsG = Math.max(50, Math.round((targetKcal - proteinG * 4 - fatG * 9) / 4));
+
+      settings.currentWeight = weight;
+      settings.targetWeight = targetWeight;
+
+      const estEl = document.getElementById('tdee-estimate-info');
+      const weeks = Math.abs(diffKg) > 0.2 ? Math.ceil(Math.abs(diffKg) / pace) : 0;
+      estEl.textContent = weeks > 0
+        ? `${modeLabel}: Twoje zero to ok. ${Math.round(tdee)} kcal. Cel ${targetKcal} kcal (ok. ${weeks} tyg. przy ${pace} kg/tydz.).`
+        : `${modeLabel}: Twoje zero kaloryczne to ok. ${Math.round(tdee)} kcal.`;
+      estEl.classList.remove('hidden');
 
       document.getElementById('input-kcal-goal').value = String(targetKcal);
       document.getElementById('input-protein-goal').value = String(proteinG);
       document.getElementById('input-carbs-goal').value = String(carbsG);
       document.getElementById('input-fat-goal').value = String(fatG);
-      showToast(`Wyliczono: ${targetKcal} kcal (B ${proteinG}g / W ${carbsG}g / T ${fatG}g)`);
+      showToast(`Wyliczono ${targetKcal} kcal (${modeLabel})`);
     });
 
     document.getElementById('form-kcal-goal').addEventListener('submit', (e) => {
@@ -2187,6 +2224,10 @@
         showToast('Podaj cel min. 500 kcal');
         return;
       }
+      const wCur = parseDecimal(document.getElementById('tdee-weight').value);
+      const wTar = parseDecimal(document.getElementById('tdee-target-weight').value);
+      if (wCur >= 30) settings.currentWeight = wCur;
+      if (wTar >= 30) settings.targetWeight = wTar;
       settings.kcalGoal = goal;
       settings.proteinGoal = Math.max(10, parseIntSafe(document.getElementById('input-protein-goal').value));
       settings.carbsGoal = Math.max(10, parseIntSafe(document.getElementById('input-carbs-goal').value));
@@ -2194,7 +2235,7 @@
       saveJSON(STORAGE_KEYS.SETTINGS, settings);
       closeModal('modal-kcal-goal');
       renderFoodView();
-      showToast('Zapisano cele kcal i makro');
+      showToast('Zapisano wagę, cele kcal i makro');
     });
   }
 
