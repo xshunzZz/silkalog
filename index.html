@@ -130,16 +130,19 @@
           </div>
           <div class="macros-grid">
             <div class="macro-pill">
-              <span class="macro-val" id="food-protein-total">0 g</span>
+              <span class="macro-val" id="food-protein-total">0 / 160 g</span>
               <span class="macro-lbl">Białko</span>
+              <div class="macro-bar-track"><div id="food-protein-bar" class="macro-bar-fill" style="width:0%"></div></div>
             </div>
             <div class="macro-pill">
-              <span class="macro-val" id="food-carbs-total">0 g</span>
+              <span class="macro-val" id="food-carbs-total">0 / 280 g</span>
               <span class="macro-lbl">Węgle</span>
+              <div class="macro-bar-track"><div id="food-carbs-bar" class="macro-bar-fill" style="width:0%"></div></div>
             </div>
             <div class="macro-pill">
-              <span class="macro-val" id="food-fat-total">0 g</span>
+              <span class="macro-val" id="food-fat-total">0 / 75 g</span>
               <span class="macro-lbl">Tłuszcze</span>
+              <div class="macro-bar-track"><div id="food-fat-bar" class="macro-bar-fill" style="width:0%"></div></div>
             </div>
           </div>
         </div>
@@ -221,7 +224,7 @@
             <button type="button" id="btn-load-demo" class="btn-ghost">Załaduj przykładowe dane</button>
             <button type="button" id="btn-clear-all" class="btn-ghost-danger">Wyczyść wszystko</button>
           </div>
-          <p class="settings-desc" style="margin-top:12px; margin-bottom:0; text-align:center;">Wersja aplikacji: <strong>v6</strong></p>
+          <p class="settings-desc" style="margin-top:12px; margin-bottom:0; text-align:center;">Wersja aplikacji: <strong>v7</strong></p>
         </div>
       </section>
     </main>
@@ -341,6 +344,10 @@
 
         <div id="food-mode-catalog">
           <input id="food-catalog-search" type="search" class="search-input" placeholder="Szukaj produktu (np. kurczak, ryż)..." style="width:100%; margin-bottom:10px;" />
+          <div id="food-recent-section" class="hidden" style="margin-bottom:12px;">
+            <div class="recent-section-title">🕒 Ostatnio dodane (1 klik)</div>
+            <div id="food-recent-list" class="modal-list"></div>
+          </div>
           <div id="food-catalog-list" class="modal-list"></div>
         </div>
 
@@ -426,20 +433,36 @@
     </div>
   </div>
 
-  <!-- MODAL: Cel kaloryczny -->
+  <!-- MODAL: Cel kaloryczny i makro -->
   <div id="modal-kcal-goal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-backdrop" data-close="modal-kcal-goal"></div>
-    <div class="modal-sheet modal-sheet-sm">
+    <div class="modal-sheet">
       <div class="modal-header">
-        <h2>Dzienny cel kalorii</h2>
+        <h2>Dzienne cele (kcal i makro)</h2>
         <button type="button" class="modal-close" data-close="modal-kcal-goal">✕</button>
       </div>
       <form id="form-kcal-goal" class="modal-body form-stack">
-        <label class="form-label">
-          Cel kaloryczny (kcal)
-          <input id="input-kcal-goal" type="text" inputmode="numeric" class="form-input" value="2500" required />
-        </label>
-        <button type="submit" class="btn-primary btn-lg">Zapisz cel</button>
+        <div class="form-row-2">
+          <label class="form-label">
+            Kalorie (kcal)
+            <input id="input-kcal-goal" type="text" inputmode="numeric" class="form-input" value="2500" required />
+          </label>
+          <label class="form-label">
+            Białko (g)
+            <input id="input-protein-goal" type="text" inputmode="numeric" class="form-input" value="160" required />
+          </label>
+        </div>
+        <div class="form-row-2">
+          <label class="form-label">
+            Węglowodany (g)
+            <input id="input-carbs-goal" type="text" inputmode="numeric" class="form-input" value="280" required />
+          </label>
+          <label class="form-label">
+            Tłuszcze (g)
+            <input id="input-fat-goal" type="text" inputmode="numeric" class="form-input" value="75" required />
+          </label>
+        </div>
+        <button type="submit" class="btn-primary btn-lg">Zapisz cele</button>
       </form>
     </div>
   </div>

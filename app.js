@@ -7,6 +7,7 @@
     EXERCISES: 'silkalog_exercises_v1',
     SETTINGS: 'silkalog_settings_v1',
     FOOD: 'silkalog_food_v1',
+    BARCODE_CACHE: 'silkalog_barcode_cache_v1',
   };
 
   const DEFAULT_FOODS = [
@@ -72,7 +73,11 @@
   let activeWorkout = loadJSON(STORAGE_KEYS.ACTIVE, null);
   let exercises = loadJSON(STORAGE_KEYS.EXERCISES, DEFAULT_EXERCISES);
   let foodEntries = loadJSON(STORAGE_KEYS.FOOD, []);
-  let settings = Object.assign({ weightStep: 2.5, autoRest: 90, kcalGoal: 2500 }, loadJSON(STORAGE_KEYS.SETTINGS, {}));
+  let barcodeCache = loadJSON(STORAGE_KEYS.BARCODE_CACHE, {});
+  let settings = Object.assign(
+    { weightStep: 2.5, autoRest: 90, kcalGoal: 2500, proteinGoal: 160, carbsGoal: 280, fatGoal: 75 },
+    loadJSON(STORAGE_KEYS.SETTINGS, {})
+  );
 
   let currentTab = 'workout';
   let catalogFilter = 'Wszystkie';
@@ -211,10 +216,12 @@
       for (const s of ex.sets) {
         const w = Number(s.weight) || 0;
         const r = Number(s.reps) || 0;
-        if (w > maxWeight) maxWeight = w;
-        if (w > sessionMax) sessionMax = w;
-        const est = r > 0 ? w * (1 + r / 30) : w;
-        if (est > best1RM) best1RM = est;
+        if (!s.warmup) {
+          if (w > maxWeight) maxWeight = w;
+          if (w > sessionMax) sessionMax = w;
+          const est = r > 0 ? w * (1 + r / 30) : w;
+          if (est > best1RM) best1RM = est;
+        }
         sessionVol += w * r;
         totalVolume += w * r;
       }
@@ -254,18 +261,41 @@
   }
 
   // Active Workout Logic
-  function startWorkout(templateName = '') {
+  function startWorkout(templateName = '', sourceWorkout = null) {
     const now = new Date();
     const defaultName = templateName || `Trening ${now.toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' })}`;
+    const matched = sourceWorkout || (templateName
+      ? workouts.find((w) => w.name.toLowerCase().includes(templateName.toLowerCase()))
+      : null);
+
+    const prefilledExercises = matched
+      ? matched.exercises.map((ex) => ({
+          uid: `item-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          exerciseId: ex.exerciseId,
+          name: ex.name,
+          muscle: ex.muscle,
+          sets: ex.sets.map((s) => ({
+            weight: s.weight,
+            reps: s.reps,
+            warmup: Boolean(s.warmup),
+            done: false,
+          })),
+        }))
+      : [];
+
     activeWorkout = {
       id: `wo-${Date.now()}`,
       name: defaultName,
       startedAt: now.toISOString(),
-      exercises: [],
+      exercises: prefilledExercises,
     };
     saveJSON(STORAGE_KEYS.ACTIVE, activeWorkout);
     renderWorkoutView();
-    openPickExerciseModal();
+    if (prefilledExercises.length > 0) {
+      showToast(`Załadowano plan z poprzedniego treningu (${prefilledExercises.length} ćw.)`);
+    } else {
+      openPickExerciseModal();
+    }
   }
 
   function addExerciseToWorkout(exerciseId) {
@@ -291,11 +321,12 @@
     closeModal('modal-pick-exercise');
   }
 
-  function addSet(exIdx) {
+  function addSet(exIdx, isWarmup = false) {
     const ex = activeWorkout.exercises[exIdx];
     if (!ex) return;
     const prev = ex.sets[ex.sets.length - 1] || { weight: 20, reps: 10 };
-    ex.sets.push({ weight: prev.weight, reps: prev.reps, done: false });
+    const weight = isWarmup ? Math.max(0, Math.round((prev.weight * 0.5) / 2.5) * 2.5) : prev.weight;
+    ex.sets.push({ weight, reps: prev.reps, warmup: isWarmup, done: false });
     saveJSON(STORAGE_KEYS.ACTIVE, activeWorkout);
     renderWorkoutView();
   }
@@ -433,9 +464,12 @@
         ? `<div class="last-perf-hint">Ostatnio: ${last.sets.map((s) => `${formatWeight(s.weight)} kg × ${s.reps}`).join(', ')}</div>`
         : `<div class="last-perf-hint">Pierwszy raz zapisujesz to ćwiczenie</div>`;
 
-      const setsHtml = ex.sets.map((s, setIdx) => `
-        <div class="set-row ${s.done ? 'set-done' : ''}" data-ex="${exIdx}" data-set="${setIdx}">
-          <button type="button" class="set-num-btn" title="Usuń serię" data-action="remove-set" data-ex="${exIdx}" data-set="${setIdx}">${setIdx + 1}</button>
+      let workNum = 0;
+      const setsHtml = ex.sets.map((s, setIdx) => {
+        const label = s.warmup ? 'R' : ++workNum;
+        return `
+        <div class="set-row ${s.done ? 'set-done' : ''} ${s.warmup ? 'set-warmup' : ''}" data-ex="${exIdx}" data-set="${setIdx}">
+          <button type="button" class="set-num-btn" title="Usuń serię" data-action="remove-set" data-ex="${exIdx}" data-set="${setIdx}">${label}</button>
           <div class="stepper-box">
             <button type="button" class="stepper-btn" data-action="step-weight" data-delta="-${settings.weightStep}" data-ex="${exIdx}" data-set="${setIdx}">−</button>
             <input type="text" inputmode="decimal" class="set-input" data-field="weight" data-ex="${exIdx}" data-set="${setIdx}" value="${formatWeight(s.weight)}" aria-label="Ciężar w kg" />
@@ -448,7 +482,8 @@
           </div>
           <button type="button" class="set-check-btn" data-action="toggle-done" data-ex="${exIdx}" data-set="${setIdx}" aria-label="Zatwierdź serię">✓</button>
         </div>
-      `).join('');
+      `;
+      }).join('');
 
       return `
         <article class="exercise-card">
@@ -469,6 +504,7 @@
           ${setsHtml}
           <div class="exercise-card-footer">
             <button type="button" class="btn-add-set" data-action="add-set" data-ex="${exIdx}">+ Dodaj serię</button>
+            <button type="button" class="btn-add-set" style="flex:0.65; color:var(--accent);" data-action="add-warmup" data-ex="${exIdx}">+ Rozgrzewka (R)</button>
           </div>
         </article>
       `;
@@ -583,8 +619,16 @@
     body.innerHTML = `
       <p style="margin-top:0; color:var(--text-muted); font-size:13px;">${formatDatePL(wo.startedAt)}</p>
       ${exHtml}
-      <button type="button" class="btn-ghost-danger btn-lg" id="btn-delete-wo" style="margin-top:12px;">Usuń ten trening</button>
+      <button type="button" class="btn-primary btn-lg" id="btn-repeat-wo" style="margin-top:12px;">🔁 Powtórz ten trening</button>
+      <button type="button" class="btn-ghost-danger btn-lg" id="btn-delete-wo" style="margin-top:8px;">Usuń ten trening</button>
     `;
+
+    document.getElementById('btn-repeat-wo').onclick = () => {
+      if (activeWorkout && !confirm('Masz aktywny trening. Zastąpić go tym z historii?')) return;
+      closeModal('modal-workout-detail');
+      startWorkout(wo.name, wo);
+      switchTab('workout');
+    };
 
     document.getElementById('btn-delete-wo').onclick = () => {
       if (!confirm('Usunąć ten trening z historii?')) return;
@@ -803,9 +847,16 @@
     bar.style.width = `${pct}%`;
     bar.classList.toggle('over', totalKcal > goal);
 
-    document.getElementById('food-protein-total').textContent = `${Math.round(totalP)} g`;
-    document.getElementById('food-carbs-total').textContent = `${Math.round(totalC)} g`;
-    document.getElementById('food-fat-total').textContent = `${Math.round(totalF)} g`;
+    const pGoal = Number(settings.proteinGoal) || 160;
+    const cGoal = Number(settings.carbsGoal) || 280;
+    const fGoal = Number(settings.fatGoal) || 75;
+
+    document.getElementById('food-protein-total').textContent = `${Math.round(totalP)} / ${pGoal} g`;
+    document.getElementById('food-carbs-total').textContent = `${Math.round(totalC)} / ${cGoal} g`;
+    document.getElementById('food-fat-total').textContent = `${Math.round(totalF)} / ${fGoal} g`;
+    document.getElementById('food-protein-bar').style.width = `${Math.min(100, Math.round((totalP / pGoal) * 100))}%`;
+    document.getElementById('food-carbs-bar').style.width = `${Math.min(100, Math.round((totalC / cGoal) * 100))}%`;
+    document.getElementById('food-fat-bar').style.width = `${Math.min(100, Math.round((totalF / fGoal) * 100))}%`;
 
     const listEl = document.getElementById('food-entries-list');
     if (dayEntries.length === 0) {
@@ -900,30 +951,36 @@
     });
   }
 
+  let scanCanvas = null;
+  let scanCtx = null;
+
   function captureVideoFrameDataUrl(video, rotate90) {
     if (!video || !video.videoWidth || !video.videoHeight) return null;
     const w = video.videoWidth;
     const h = video.videoHeight;
-    const maxDim = 1000;
+    const maxDim = 800;
     const scale = Math.min(1, maxDim / Math.max(w, h));
     const sw = Math.round(w * scale);
     const sh = Math.round(h * scale);
 
-    const canvas = document.createElement('canvas');
-    if (rotate90) {
-      canvas.width = sh;
-      canvas.height = sw;
-      const ctx = canvas.getContext('2d');
-      ctx.translate(canvas.width / 2, canvas.height / 2);
-      ctx.rotate(Math.PI / 2);
-      ctx.drawImage(video, -sw / 2, -sh / 2, sw, sh);
-    } else {
-      canvas.width = sw;
-      canvas.height = sh;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(video, 0, 0, sw, sh);
+    if (!scanCanvas) {
+      scanCanvas = document.createElement('canvas');
+      scanCtx = scanCanvas.getContext('2d', { willReadFrequently: false });
     }
-    return canvas.toDataURL('image/jpeg', 0.85);
+    if (rotate90) {
+      scanCanvas.width = sh;
+      scanCanvas.height = sw;
+      scanCtx.save();
+      scanCtx.translate(scanCanvas.width / 2, scanCanvas.height / 2);
+      scanCtx.rotate(Math.PI / 2);
+      scanCtx.drawImage(video, -sw / 2, -sh / 2, sw, sh);
+      scanCtx.restore();
+    } else {
+      scanCanvas.width = sw;
+      scanCanvas.height = sh;
+      scanCtx.drawImage(video, 0, 0, sw, sh);
+    }
+    return scanCanvas.toDataURL('image/jpeg', 0.8);
   }
 
   async function startBarcodeScanner() {
@@ -1159,6 +1216,14 @@
       setBarcodeStatus('Wpisz lub zeskanuj numer kodu kreskowego.', true);
       return;
     }
+
+    if (barcodeCache[code]) {
+      setBarcodeStatus('');
+      applyFoodBaseToForm(barcodeCache[code]);
+      showToast('Wczytano z pamięci telefonu ⚡');
+      return;
+    }
+
     setBarcodeStatus(`Szukam produktu ${code} w Open Food Facts...`);
     try {
       const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json`);
@@ -1182,8 +1247,7 @@
       const fat = Math.round((Number(nut.fat_100g) || 0) * 10) / 10;
       const meta = parseOffQuantity(p);
 
-      setBarcodeStatus('');
-      applyFoodBaseToForm({
+      const foodObj = {
         id: `barcode-${code}`,
         name,
         kcal,
@@ -1194,15 +1258,53 @@
         unit: meta.unit,
         pieceGrams: meta.pieceGrams,
         pieceLabel: meta.pieceLabel,
-      });
+      };
+      barcodeCache[code] = foodObj;
+      saveJSON(STORAGE_KEYS.BARCODE_CACHE, barcodeCache);
+
+      setBarcodeStatus('');
+      applyFoodBaseToForm(foodObj);
       showToast(meta.packageGrams ? `Znaleziono! Ustawiono ${meta.packageGrams} ${meta.unit}` : 'Znaleziono produkt!');
     } catch {
       setBarcodeStatus('Błąd połączenia z bazą Open Food Facts. Sprawdź internet.', true);
     }
   }
 
+  function getRecentUniqueFoods(limit = 6) {
+    const seen = new Set();
+    const recent = [];
+    for (let i = foodEntries.length - 1; i >= 0; i--) {
+      const f = foodEntries[i];
+      const key = `${f.name.toLowerCase()}|${f.grams || 0}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      recent.push(f);
+      if (recent.length >= limit) break;
+    }
+    return recent;
+  }
+
   function renderFoodCatalog() {
     const query = document.getElementById('food-catalog-search').value.trim().toLowerCase();
+
+    const recentSection = document.getElementById('food-recent-section');
+    const recentList = document.getElementById('food-recent-list');
+    const recent = !query ? getRecentUniqueFoods(5) : [];
+    if (recent.length > 0) {
+      recentSection.classList.remove('hidden');
+      recentList.innerHTML = recent.map((f) => `
+        <div class="catalog-item" data-recent-food-id="${f.id}">
+          <div>
+            <div class="catalog-item-name">${escapeHtml(f.name)}${f.grams ? ` (${formatWeight(f.grams)} g)` : ''}</div>
+            <div class="catalog-item-sub">${Math.round(f.kcal)} kcal · B ${Math.round(f.protein)}g · W ${Math.round(f.carbs)}g · T ${Math.round(f.fat)}g</div>
+          </div>
+          <span style="color:var(--success); font-weight:700;">+1</span>
+        </div>
+      `).join('');
+    } else {
+      recentSection.classList.add('hidden');
+    }
+
     const filtered = DEFAULT_FOODS.filter((f) => !query || f.name.toLowerCase().includes(query));
     const listEl = document.getElementById('food-catalog-list');
     listEl.innerHTML = filtered.map((f) => `
@@ -1384,7 +1486,8 @@
       const exIdx = Number(btn.dataset.ex);
       const setIdx = Number(btn.dataset.set);
 
-      if (action === 'add-set') addSet(exIdx);
+      if (action === 'add-set') addSet(exIdx, false);
+      else if (action === 'add-warmup') addSet(exIdx, true);
       else if (action === 'remove-ex') removeExerciseFromWorkout(exIdx);
       else if (action === 'remove-set') {
         if (activeWorkout.exercises[exIdx].sets.length > 1) {
@@ -1399,14 +1502,20 @@
         const next = Math.max(0, Math.round((cur + delta) * 100) / 100);
         activeWorkout.exercises[exIdx].sets[setIdx].weight = next;
         saveJSON(STORAGE_KEYS.ACTIVE, activeWorkout);
-        renderWorkoutView();
+        const row = btn.closest('.set-row');
+        const input = row && row.querySelector('input[data-field="weight"]');
+        if (input) input.value = formatWeight(next);
+        updateWorkoutStats();
       } else if (action === 'step-reps') {
         const delta = parseInt(btn.dataset.delta, 10);
         const cur = Number(activeWorkout.exercises[exIdx].sets[setIdx].reps) || 0;
         const next = Math.max(0, cur + delta);
         activeWorkout.exercises[exIdx].sets[setIdx].reps = next;
         saveJSON(STORAGE_KEYS.ACTIVE, activeWorkout);
-        renderWorkoutView();
+        const row = btn.closest('.set-row');
+        const input = row && row.querySelector('input[data-field="reps"]');
+        if (input) input.value = String(next);
+        updateWorkoutStats();
       }
     });
 
@@ -1488,11 +1597,13 @@
       workouts = [];
       activeWorkout = null;
       foodEntries = [];
+      barcodeCache = {};
       exercises = [...DEFAULT_EXERCISES];
       localStorage.removeItem(STORAGE_KEYS.WORKOUTS);
       localStorage.removeItem(STORAGE_KEYS.ACTIVE);
       localStorage.removeItem(STORAGE_KEYS.EXERCISES);
       localStorage.removeItem(STORAGE_KEYS.FOOD);
+      localStorage.removeItem(STORAGE_KEYS.BARCODE_CACHE);
       renderWorkoutView();
       renderFoodView();
       renderHistory();
@@ -1536,6 +1647,28 @@
     document.getElementById('btn-lookup-barcode').addEventListener('click', () => {
       lookupBarcode(document.getElementById('barcode-manual-input').value);
     });
+    document.getElementById('food-recent-list').addEventListener('click', (e) => {
+      const item = e.target.closest('[data-recent-food-id]');
+      if (!item) return;
+      const src = foodEntries.find((f) => f.id === item.dataset.recentFoodId);
+      if (!src) return;
+      foodEntries.push({
+        id: `food-${Date.now()}`,
+        date: foodDateStr,
+        meal: src.meal || 'Przekąska',
+        name: src.name,
+        grams: src.grams,
+        kcal: src.kcal,
+        protein: src.protein,
+        carbs: src.carbs,
+        fat: src.fat,
+      });
+      saveJSON(STORAGE_KEYS.FOOD, foodEntries);
+      closeModal('modal-add-food');
+      renderFoodView();
+      showToast(`Dodano: ${src.name} 🍽️`);
+    });
+
     document.getElementById('food-catalog-list').addEventListener('click', (e) => {
       const item = e.target.closest('.catalog-item');
       if (item) selectFoodFromCatalog(item.dataset.foodId);
@@ -1614,6 +1747,9 @@
 
     document.getElementById('btn-edit-kcal-goal').addEventListener('click', () => {
       document.getElementById('input-kcal-goal').value = String(settings.kcalGoal || 2500);
+      document.getElementById('input-protein-goal').value = String(settings.proteinGoal || 160);
+      document.getElementById('input-carbs-goal').value = String(settings.carbsGoal || 280);
+      document.getElementById('input-fat-goal').value = String(settings.fatGoal || 75);
       openModal('modal-kcal-goal');
     });
 
@@ -1625,10 +1761,13 @@
         return;
       }
       settings.kcalGoal = goal;
+      settings.proteinGoal = Math.max(10, parseIntSafe(document.getElementById('input-protein-goal').value));
+      settings.carbsGoal = Math.max(10, parseIntSafe(document.getElementById('input-carbs-goal').value));
+      settings.fatGoal = Math.max(10, parseIntSafe(document.getElementById('input-fat-goal').value));
       saveJSON(STORAGE_KEYS.SETTINGS, settings);
       closeModal('modal-kcal-goal');
       renderFoodView();
-      showToast('Zapisano dzienny cel kcal');
+      showToast('Zapisano cele kcal i makro');
     });
   }
 
