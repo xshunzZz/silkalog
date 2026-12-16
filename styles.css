@@ -1457,8 +1457,60 @@ body.scanning-active #food-mode-scan #off-search-results {
 }
 
 body.scanning-active #barcode-reader {
-  border: 2px solid var(--accent);
-  box-shadow: 0 0 36px rgba(255, 107, 44, 0.28);
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  margin: 0;
+  border: none;
+  border-radius: 0;
+  z-index: 90;
+  background: #000;
+}
+
+.barcode-fs-reticle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -55%);
+  width: min(76vw, 300px);
+  height: min(76vw, 300px);
+  border: 2px solid rgba(255, 107, 44, 0.85);
+  border-radius: 20px;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+
+.barcode-fs-hud {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 14px 16px calc(18px + var(--safe-bottom));
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.88), rgba(0, 0, 0, 0));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.barcode-fs-hud .barcode-overlay-hint {
+  position: static;
+  transform: none;
+}
+
+.barcode-fs-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+  max-width: 460px;
+}
+
+.barcode-fs-actions button {
+  min-height: 44px;
+  font-size: 13px;
+  padding: 8px 6px;
 }
 
 /* Diet Analysis Card */

@@ -1125,8 +1125,6 @@
     const videoEl = document.getElementById('barcode-video');
     readerEl.classList.remove('hidden');
     document.body.classList.add('scanning-active');
-    document.getElementById('btn-start-scan').classList.add('hidden');
-    document.getElementById('btn-stop-scan').classList.remove('hidden');
     setBarcodeStatus('Uruchamianie kamery...');
 
     try {
@@ -1149,7 +1147,6 @@
       scanTorchOn = false;
       document.getElementById('btn-scan-zoom').textContent = '🔍 Zoom 2× (wył.)';
       document.getElementById('btn-scan-torch').textContent = '🔦 Latarka';
-      document.getElementById('scan-tools-row').classList.remove('hidden');
 
       frameTickCount = 0;
       clearInterval(barcodeLoopTimer);
@@ -1251,9 +1248,7 @@
     const videoEl = document.getElementById('barcode-video');
     if (videoEl) videoEl.srcObject = null;
     document.getElementById('barcode-reader').classList.add('hidden');
-    document.getElementById('scan-tools-row').classList.add('hidden');
     document.getElementById('btn-start-scan').classList.remove('hidden');
-    document.getElementById('btn-stop-scan').classList.add('hidden');
   }
 
   function parseOffQuantity(p) {

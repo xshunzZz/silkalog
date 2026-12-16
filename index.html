@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
-  <link rel="stylesheet" href="styles.css?v=19" />
+  <link rel="stylesheet" href="styles.css?v=20" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -253,7 +253,7 @@
             <button type="button" id="btn-load-demo" class="btn-ghost">Załaduj przykładowe dane</button>
             <button type="button" id="btn-clear-all" class="btn-ghost-danger">Wyczyść wszystko</button>
           </div>
-          <p class="settings-desc" style="margin-top:12px; margin-bottom:0; text-align:center;">Wersja aplikacji: <strong>v19</strong></p>
+          <p class="settings-desc" style="margin-top:12px; margin-bottom:0; text-align:center;">Wersja aplikacji: <strong>v20</strong></p>
         </div>
       </section>
     </main>
@@ -388,19 +388,22 @@
           <p class="settings-desc" style="margin-bottom:10px;">Zeskanuj kod kreskowy produktu (EAN) tylną kamerą lub wpisz numer z opakowania. Dane pobieramy z otwartej bazy Open Food Facts.</p>
           <div id="barcode-reader" class="barcode-reader-box hidden">
             <video id="barcode-video" class="barcode-video" playsinline autoplay muted></video>
-            <div class="barcode-overlay-hint">Nakieruj aparat na kod (15–25 cm od puszki)</div>
+            <div class="barcode-fs-reticle"></div>
+            <div class="barcode-fs-hud">
+              <div class="barcode-overlay-hint">Nakieruj aparat na kod (15–25 cm od produktu)</div>
+              <div class="barcode-fs-actions">
+                <button type="button" id="btn-scan-zoom" class="btn-secondary">🔍 Zoom 2× (wył.)</button>
+                <button type="button" id="btn-scan-torch" class="btn-secondary">🔦 Latarka</button>
+                <button type="button" id="btn-stop-scan" class="btn-primary" style="background:var(--danger);">✕ Zamknij</button>
+              </div>
+            </div>
           </div>
           <div class="settings-btn-group" style="margin-bottom:10px;">
             <button type="button" id="btn-start-scan" class="btn-primary">📷 Włącz kamerę</button>
-            <button type="button" id="btn-stop-scan" class="btn-secondary hidden">Zatrzymaj</button>
             <label class="btn-secondary file-upload-btn" style="cursor:pointer;">
               📸 Zrób zdjęcie
               <input id="barcode-file-input" type="file" accept="image/*" capture="environment" hidden />
             </label>
-          </div>
-          <div id="scan-tools-row" class="settings-btn-group hidden" style="margin-bottom:10px;">
-            <button type="button" id="btn-scan-zoom" class="btn-secondary">🔍 Zoom 2× (wył.)</button>
-            <button type="button" id="btn-scan-torch" class="btn-secondary">🔦 Latarka</button>
           </div>
           <div class="search-bar-wrap">
             <input id="barcode-manual-input" type="text" class="search-input" placeholder="Wpisz kod (590...) lub nazwę (np. Dzik)" />
@@ -590,6 +593,6 @@
   <div id="toast" class="toast hidden"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@ericblade/quagga2@1.8.4/dist/quagga.min.js" defer></script>
-  <script src="app.js?v=19"></script>
+  <script src="app.js?v=20"></script>
 </body>
 </html>
