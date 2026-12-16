@@ -931,7 +931,10 @@
       const cw = Number(settings.currentWeight);
       const tw = Number(settings.targetWeight);
       const modeTxt = tw < cw ? 'Redukcja' : tw > cw ? 'Masa' : 'Utrzymanie';
-      weightBadge.textContent = `Waga: ${formatWeight(cw)} kg → cel ${formatWeight(tw)} kg (${modeTxt})`;
+      const dateTxt = settings.targetDate && tw !== cw
+        ? ` · cel ok. ${new Date(settings.targetDate).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short', year: 'numeric' })}`
+        : '';
+      weightBadge.textContent = `Waga: ${formatWeight(cw)} kg → cel ${formatWeight(tw)} kg (${modeTxt}${dateTxt})`;
     } else {
       weightBadge.textContent = 'Ustaw wagę i cel kaloryczny →';
     }
@@ -1699,6 +1702,17 @@
   function applySettingsUI() {
     document.getElementById('setting-weight-step').value = String(settings.weightStep);
     document.getElementById('setting-auto-rest').value = String(settings.autoRest);
+    const sumEl = document.getElementById('settings-weight-summary');
+    if (sumEl) {
+      if (settings.currentWeight && settings.targetWeight) {
+        const datePart = settings.targetDate
+          ? ` (cel ok. ${new Date(settings.targetDate).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short', year: 'numeric' })})`
+          : '';
+        sumEl.textContent = `Waga: ${formatWeight(settings.currentWeight)} kg → ${formatWeight(settings.targetWeight)} kg · ${settings.kcalGoal} kcal (B ${settings.proteinGoal}g / W ${settings.carbsGoal}g / T ${settings.fatGoal}g)${datePart}`;
+      } else {
+        sumEl.textContent = `Aktualny cel: ${settings.kcalGoal || 2500} kcal (B ${settings.proteinGoal || 160}g / W ${settings.carbsGoal || 280}g / T ${settings.fatGoal || 75}g)`;
+      }
+    }
   }
 
   // Event Listeners
@@ -2154,7 +2168,7 @@
       showToast('Usunięto wpis');
     });
 
-    document.getElementById('btn-edit-kcal-goal').addEventListener('click', () => {
+    const openGoalModal = () => {
       document.getElementById('input-kcal-goal').value = String(settings.kcalGoal || 2500);
       document.getElementById('input-protein-goal').value = String(settings.proteinGoal || 160);
       document.getElementById('input-carbs-goal').value = String(settings.carbsGoal || 280);
@@ -2162,9 +2176,11 @@
       if (settings.currentWeight) document.getElementById('tdee-weight').value = String(settings.currentWeight);
       if (settings.targetWeight) document.getElementById('tdee-target-weight').value = String(settings.targetWeight);
       document.getElementById('tdee-estimate-info').classList.add('hidden');
-      document.getElementById('tdee-calc-box').classList.toggle('hidden', Boolean(settings.currentWeight));
+      document.getElementById('tdee-calc-box').classList.remove('hidden');
       openModal('modal-kcal-goal');
-    });
+    };
+    document.getElementById('btn-edit-kcal-goal').addEventListener('click', openGoalModal);
+    document.getElementById('btn-settings-open-goal').addEventListener('click', openGoalModal);
 
     document.getElementById('btn-toggle-tdee').addEventListener('click', () => {
       document.getElementById('tdee-calc-box').classList.toggle('hidden');
@@ -2205,9 +2221,15 @@
 
       const estEl = document.getElementById('tdee-estimate-info');
       const weeks = Math.abs(diffKg) > 0.2 ? Math.ceil(Math.abs(diffKg) / pace) : 0;
-      estEl.textContent = weeks > 0
-        ? `${modeLabel}: Twoje zero to ok. ${Math.round(tdee)} kcal. Cel ${targetKcal} kcal (ok. ${weeks} tyg. przy ${pace} kg/tydz.).`
-        : `${modeLabel}: Twoje zero kaloryczne to ok. ${Math.round(tdee)} kcal.`;
+      if (weeks > 0) {
+        const goalDate = new Date(Date.now() + weeks * 7 * 86400000);
+        settings.targetDate = goalDate.toISOString();
+        const dateStr = goalDate.toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' });
+        estEl.textContent = `${modeLabel}: Twoje zero to ok. ${Math.round(tdee)} kcal. Cel ${targetKcal} kcal — osiągniesz ${formatWeight(targetWeight)} kg ok. ${dateStr} (${weeks} tyg.).`;
+      } else {
+        settings.targetDate = null;
+        estEl.textContent = `${modeLabel}: Twoje zero kaloryczne to ok. ${Math.round(tdee)} kcal.`;
+      }
       estEl.classList.remove('hidden');
 
       document.getElementById('input-kcal-goal').value = String(targetKcal);
@@ -2233,6 +2255,7 @@
       settings.carbsGoal = Math.max(10, parseIntSafe(document.getElementById('input-carbs-goal').value));
       settings.fatGoal = Math.max(10, parseIntSafe(document.getElementById('input-fat-goal').value));
       saveJSON(STORAGE_KEYS.SETTINGS, settings);
+      applySettingsUI();
       closeModal('modal-kcal-goal');
       renderFoodView();
       showToast('Zapisano wagę, cele kcal i makro');

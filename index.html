@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
-  <link rel="stylesheet" href="styles.css?v=17" />
+  <link rel="stylesheet" href="styles.css?v=19" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -204,6 +204,14 @@
         </div>
 
         <div class="settings-card">
+          <h3>⚖️ Waga, cel i kalkulator kalorii</h3>
+          <p id="settings-weight-summary" class="settings-desc">Brak ustawionej wagi docelowej.</p>
+          <button type="button" id="btn-settings-open-goal" class="btn-primary btn-lg">
+            Ustaw wagę, cel i kalorie (TDEE)
+          </button>
+        </div>
+
+        <div class="settings-card">
           <h3>⚙️ Preferencje</h3>
           <div class="setting-row">
             <div>
@@ -245,7 +253,7 @@
             <button type="button" id="btn-load-demo" class="btn-ghost">Załaduj przykładowe dane</button>
             <button type="button" id="btn-clear-all" class="btn-ghost-danger">Wyczyść wszystko</button>
           </div>
-          <p class="settings-desc" style="margin-top:12px; margin-bottom:0; text-align:center;">Wersja aplikacji: <strong>v17</strong></p>
+          <p class="settings-desc" style="margin-top:12px; margin-bottom:0; text-align:center;">Wersja aplikacji: <strong>v19</strong></p>
         </div>
       </section>
     </main>
@@ -582,6 +590,6 @@
   <div id="toast" class="toast hidden"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@ericblade/quagga2@1.8.4/dist/quagga.min.js" defer></script>
-  <script src="app.js?v=17"></script>
+  <script src="app.js?v=19"></script>
 </body>
 </html>
