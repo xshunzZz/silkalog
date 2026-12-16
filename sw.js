@@ -1,10 +1,10 @@
-const CACHE_NAME = 'silkalog-v16';
+const CACHE_NAME = 'silkalog-v17';
 const QUAGGA_URL = 'https://cdn.jsdelivr.net/npm/@ericblade/quagga2@1.8.4/dist/quagga.min.js';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css',
-  './app.js',
+  './styles.css?v=17',
+  './app.js?v=17',
   './manifest.webmanifest',
   './icons/apple-touch-icon.png',
   './icons/icon-192.png',
