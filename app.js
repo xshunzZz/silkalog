@@ -807,6 +807,79 @@
   }
 
   // Food / Nutrition View
+  function renderFoodAnalysis(s) {
+    const card = document.getElementById('food-analysis-card');
+    if (!s.dayEntries || s.dayEntries.length === 0) {
+      card.classList.add('hidden');
+      return;
+    }
+
+    const tips = [];
+
+    // Kalorie
+    if (s.totalKcal > s.goal + 150) {
+      tips.push({ status: 'bad', text: `🔴 Za dużo kalorii (+${Math.round(s.totalKcal - s.goal)} kcal ponad cel) — przy stałym nadmiarze łatwo o odkładanie tkanki tłuszczowej.` });
+    } else if (s.totalKcal >= s.goal - 150) {
+      tips.push({ status: 'ok', text: `🟢 Kalorie idealnie w celu (${Math.round(s.totalKcal)} / ${s.goal} kcal).` });
+    }
+
+    // Białko
+    if (s.totalP >= s.pGoal * 0.9) {
+      tips.push({ status: 'ok', text: `🟢 Świetna podaż białka (${Math.round(s.totalP)} / ${s.pGoal} g) — wspiera mięśnie i sytość.` });
+    } else if (s.totalKcal >= s.goal * 0.55 && s.totalP < s.pGoal * 0.65) {
+      tips.push({ status: 'warn', text: `🟡 Mało białka (${Math.round(s.totalP)} / ${s.pGoal} g) — dorzuć kurczaka, skyr, twaróg lub odżywkę WPC.` });
+    }
+
+    // Cukry
+    const sugarR = Math.round(s.totalSugar * 10) / 10;
+    if (s.totalSugar > 75) {
+      tips.push({ status: 'bad', text: `🔴 Bardzo dużo cukrów prostych (${sugarR} g) — powoduje skoki glukozy, senność i szybszy głód.` });
+    } else if (s.totalSugar > 50) {
+      tips.push({ status: 'warn', text: `🟡 Sporo cukrów (${sugarR} g, norma WHO < 50 g) — uważaj na słodkie napoje i przekąski.` });
+    }
+
+    // Tłuszcze nasycone
+    const satR = Math.round(s.totalSatFat * 10) / 10;
+    if (s.totalSatFat > 30) {
+      tips.push({ status: 'bad', text: `🔴 Za dużo tłuszczów nasyconych (${satR} g) — w nadmiarze podnoszą cholesterol LDL; zamień część na oliwę, orzechy lub ryby.` });
+    } else if (s.totalSatFat > 22) {
+      tips.push({ status: 'warn', text: `🟡 Podwyższone tłuszcze nasycone (${satR} g) — staraj się wybierać chudsze produkty do końca dnia.` });
+    }
+
+    // Sól
+    const saltR = Math.round(s.totalSalt * 10) / 10;
+    if (s.totalSalt > 6) {
+      tips.push({ status: 'bad', text: `🔴 Za dużo soli (${saltR} g, norma WHO to max 5 g) — może zatrzymywać wodę i podnosić ciśnienie. Pij więcej wody.` });
+    } else if (s.totalSalt > 5) {
+      tips.push({ status: 'warn', text: `🟡 Przekroczona norma soli (${saltR} g / 5 g) — ogranicz słone przekąski i gotowce.` });
+    }
+
+    // Błonnik
+    const fiberR = Math.round(s.totalFiber * 10) / 10;
+    if (s.totalFiber >= 25) {
+      tips.push({ status: 'ok', text: `🟢 Super poziom błonnika (${fiberR} g) — świetne trawienie i sytość.` });
+    } else if (s.totalKcal >= 1100 && s.totalFiber < 14) {
+      tips.push({ status: 'warn', text: `🟡 Mało błonnika (${fiberR} g, cel min. 25 g) — dodaj płatki owsiane, warzywa, owoce lub chleb pełnoziarnisty.` });
+    }
+
+    // Tłuszcze ogółem
+    if (s.totalF > s.fGoal + 20) {
+      tips.push({ status: 'warn', text: `🟡 Przekroczony limit tłuszczów (${Math.round(s.totalF)} / ${s.fGoal} g).` });
+    }
+
+    if (tips.length === 0) {
+      tips.push({ status: 'ok', text: `🟢 Na ten moment wszystkie wskaźniki (cukry, sól, nasycone) są w bezpiecznej normie.` });
+    }
+
+    card.innerHTML = `
+      <div class="analysis-title">🩺 Analiza dzisiejszej diety</div>
+      <div class="analysis-list">
+        ${tips.map((t) => `<div class="analysis-item status-${t.status}">${escapeHtml(t.text)}</div>`).join('')}
+      </div>
+    `;
+    card.classList.remove('hidden');
+  }
+
   function formatFoodDateLabel(dateStr) {
     const today = new Date().toISOString().slice(0, 10);
     const yest = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
@@ -873,6 +946,20 @@
     document.getElementById('food-sugar-total').textContent = `${Math.round(totalSugar * 10) / 10} g`;
     document.getElementById('food-satfat-total').textContent = `${Math.round(totalSatFat * 10) / 10} g`;
     document.getElementById('food-salt-total').textContent = `${Math.round(totalSalt * 10) / 10} g`;
+
+    renderFoodAnalysis({
+      dayEntries,
+      totalKcal,
+      goal,
+      totalP,
+      pGoal,
+      totalF,
+      fGoal,
+      totalFiber,
+      totalSugar,
+      totalSatFat,
+      totalSalt,
+    });
 
     const listEl = document.getElementById('food-entries-list');
     if (dayEntries.length === 0) {

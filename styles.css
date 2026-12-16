@@ -1460,3 +1460,48 @@ body.scanning-active #barcode-reader {
   border: 2px solid var(--accent);
   box-shadow: 0 0 36px rgba(255, 107, 44, 0.28);
 }
+
+/* Diet Analysis Card */
+.analysis-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  margin-bottom: 14px;
+}
+
+.analysis-title {
+  font-size: 14px;
+  font-weight: 700;
+  margin: 0 0 8px;
+}
+
+.analysis-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.analysis-item {
+  font-size: 13px;
+  line-height: 1.35;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--bg-input);
+  border-left: 3px solid var(--border);
+}
+
+.analysis-item.status-bad {
+  border-left-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.analysis-item.status-warn {
+  border-left-color: #eab308;
+  background: rgba(234, 179, 8, 0.12);
+}
+
+.analysis-item.status-ok {
+  border-left-color: var(--success);
+  background: var(--success-soft);
+}
