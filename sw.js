@@ -1,4 +1,4 @@
-const CACHE_NAME = 'silkalog-v7';
+const CACHE_NAME = 'silkalog-v9';
 const QUAGGA_URL = 'https://cdn.jsdelivr.net/npm/@ericblade/quagga2@1.8.4/dist/quagga.min.js';
 const ASSETS = [
   './',

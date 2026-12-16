@@ -7,26 +7,27 @@
     EXERCISES: 'silkalog_exercises_v1',
     SETTINGS: 'silkalog_settings_v1',
     FOOD: 'silkalog_food_v1',
+    CUSTOM_FOODS: 'silkalog_custom_foods_v1',
     BARCODE_CACHE: 'silkalog_barcode_cache_v1',
   };
 
   const DEFAULT_FOODS = [
-    { id: 'f-chicken', name: 'Pierś z kurczaka (surowa)', kcal: 110, protein: 23, carbs: 0, fat: 1.3 },
-    { id: 'f-rice', name: 'Ryż biały (suchy)', kcal: 350, protein: 7, carbs: 78, fat: 0.7, packageGrams: 100, unit: 'g' },
-    { id: 'f-egg', name: 'Jajko kurze', kcal: 143, protein: 12.6, carbs: 0.7, fat: 9.5, pieceGrams: 60, pieceLabel: 'Liczba jajek', defaultPieces: 2 },
-    { id: 'f-oats', name: 'Płatki owsiane', kcal: 375, protein: 13, carbs: 62, fat: 7 },
-    { id: 'f-banana', name: 'Banan', kcal: 89, protein: 1.1, carbs: 23, fat: 0.3, pieceGrams: 120, pieceLabel: 'Liczba bananów', defaultPieces: 1 },
-    { id: 'f-twarog', name: 'Twaróg chudy', kcal: 99, protein: 20, carbs: 3.5, fat: 0.5, packageGrams: 250, unit: 'g' },
-    { id: 'f-skyr', name: 'Skyr naturalny', kcal: 64, protein: 12, carbs: 4, fat: 0.2, packageGrams: 150, unit: 'g' },
-    { id: 'f-whey', name: 'Odżywka białkowa WPC', kcal: 390, protein: 78, carbs: 6, fat: 6, pieceGrams: 30, pieceLabel: 'Liczba miarek (30g)', defaultPieces: 1 },
-    { id: 'f-bread', name: 'Chleb żytni / tostowy', kcal: 245, protein: 7.5, carbs: 47, fat: 2.2, pieceGrams: 30, pieceLabel: 'Liczba kromek', defaultPieces: 2 },
-    { id: 'f-pasta', name: 'Makaron (suchy)', kcal: 355, protein: 12, carbs: 72, fat: 1.5 },
-    { id: 'f-potato', name: 'Ziemniaki', kcal: 77, protein: 2, carbs: 17, fat: 0.1 },
-    { id: 'f-salmon', name: 'Łosoś świeży', kcal: 208, protein: 20, carbs: 0, fat: 13 },
-    { id: 'f-pb', name: 'Masło orzechowe 100%', kcal: 590, protein: 26, carbs: 14, fat: 49, pieceGrams: 15, pieceLabel: 'Liczba łyżeczek (15g)', defaultPieces: 1 },
-    { id: 'f-mozzarella', name: 'Ser mozzarella light', kcal: 165, protein: 20, carbs: 2, fat: 8.5, packageGrams: 125, unit: 'g' },
-    { id: 'f-olive', name: 'Oliwa z oliwek', kcal: 884, protein: 0, carbs: 0, fat: 100, pieceGrams: 10, pieceLabel: 'Liczba łyżek (10g)', defaultPieces: 1 },
-    { id: 'f-milk', name: 'Mleko 2%', kcal: 50, protein: 3.3, carbs: 4.8, fat: 2, packageGrams: 250, unit: 'ml' },
+    { id: 'f-chicken', name: 'Pierś z kurczaka (surowa)', kcal: 110, protein: 23, carbs: 0, fat: 1.3, fiber: 0, sugar: 0, satFat: 0.4, salt: 0.1 },
+    { id: 'f-rice', name: 'Ryż biały (suchy)', kcal: 350, protein: 7, carbs: 78, fat: 0.7, fiber: 1.4, sugar: 0.2, satFat: 0.2, salt: 0, packageGrams: 100, unit: 'g' },
+    { id: 'f-egg', name: 'Jajko kurze', kcal: 143, protein: 12.6, carbs: 0.7, fat: 9.5, fiber: 0, sugar: 0.4, satFat: 3.1, salt: 0.3, pieceGrams: 60, pieceLabel: 'Liczba jajek', defaultPieces: 2 },
+    { id: 'f-oats', name: 'Płatki owsiane', kcal: 375, protein: 13, carbs: 62, fat: 7, fiber: 10, sugar: 1.2, satFat: 1.3, salt: 0 },
+    { id: 'f-banana', name: 'Banan', kcal: 89, protein: 1.1, carbs: 23, fat: 0.3, fiber: 2.6, sugar: 12.2, satFat: 0.1, salt: 0, pieceGrams: 120, pieceLabel: 'Liczba bananów', defaultPieces: 1 },
+    { id: 'f-twarog', name: 'Twaróg chudy', kcal: 99, protein: 20, carbs: 3.5, fat: 0.5, fiber: 0, sugar: 3.5, satFat: 0.3, salt: 0.1, packageGrams: 250, unit: 'g' },
+    { id: 'f-skyr', name: 'Skyr naturalny', kcal: 64, protein: 12, carbs: 4, fat: 0.2, fiber: 0, sugar: 4, satFat: 0.1, salt: 0.1, packageGrams: 150, unit: 'g' },
+    { id: 'f-whey', name: 'Odżywka białkowa WPC', kcal: 390, protein: 78, carbs: 6, fat: 6, fiber: 0.5, sugar: 4.5, satFat: 3.5, salt: 0.5, pieceGrams: 30, pieceLabel: 'Liczba miarek (30g)', defaultPieces: 1 },
+    { id: 'f-bread', name: 'Chleb żytni / tostowy', kcal: 245, protein: 7.5, carbs: 47, fat: 2.2, fiber: 5.5, sugar: 3.5, satFat: 0.4, salt: 1.1, pieceGrams: 30, pieceLabel: 'Liczba kromek', defaultPieces: 2 },
+    { id: 'f-pasta', name: 'Makaron (suchy)', kcal: 355, protein: 12, carbs: 72, fat: 1.5, fiber: 3.2, sugar: 3, satFat: 0.3, salt: 0 },
+    { id: 'f-potato', name: 'Ziemniaki', kcal: 77, protein: 2, carbs: 17, fat: 0.1, fiber: 2.2, sugar: 0.8, satFat: 0, salt: 0 },
+    { id: 'f-salmon', name: 'Łosoś świeży', kcal: 208, protein: 20, carbs: 0, fat: 13, fiber: 0, sugar: 0, satFat: 3.1, salt: 0.1 },
+    { id: 'f-pb', name: 'Masło orzechowe 100%', kcal: 590, protein: 26, carbs: 14, fat: 49, fiber: 8.5, sugar: 4.5, satFat: 7, salt: 0, pieceGrams: 15, pieceLabel: 'Liczba łyżeczek (15g)', defaultPieces: 1 },
+    { id: 'f-mozzarella', name: 'Ser mozzarella light', kcal: 165, protein: 20, carbs: 2, fat: 8.5, fiber: 0, sugar: 1, satFat: 5.5, salt: 0.7, packageGrams: 125, unit: 'g' },
+    { id: 'f-olive', name: 'Oliwa z oliwek', kcal: 884, protein: 0, carbs: 0, fat: 100, fiber: 0, sugar: 0, satFat: 14, salt: 0, pieceGrams: 10, pieceLabel: 'Liczba łyżek (10g)', defaultPieces: 1 },
+    { id: 'f-milk', name: 'Mleko 2%', kcal: 50, protein: 3.3, carbs: 4.8, fat: 2, fiber: 0, sugar: 4.8, satFat: 1.3, salt: 0.1, packageGrams: 250, unit: 'ml' },
   ];
 
   const MEAL_ORDER = ['Śniadanie', 'Obiad', 'Kolacja', 'Przekąska'];
@@ -73,6 +74,7 @@
   let activeWorkout = loadJSON(STORAGE_KEYS.ACTIVE, null);
   let exercises = loadJSON(STORAGE_KEYS.EXERCISES, DEFAULT_EXERCISES);
   let foodEntries = loadJSON(STORAGE_KEYS.FOOD, []);
+  let customFoods = loadJSON(STORAGE_KEYS.CUSTOM_FOODS, []);
   let barcodeCache = loadJSON(STORAGE_KEYS.BARCODE_CACHE, {});
   let settings = Object.assign(
     { weightStep: 2.5, autoRest: 90, kcalGoal: 2500, proteinGoal: 160, carbsGoal: 280, fatGoal: 75 },
@@ -828,11 +830,19 @@
     let totalP = 0;
     let totalC = 0;
     let totalF = 0;
+    let totalFiber = 0;
+    let totalSugar = 0;
+    let totalSatFat = 0;
+    let totalSalt = 0;
     for (const item of dayEntries) {
       totalKcal += Number(item.kcal) || 0;
       totalP += Number(item.protein) || 0;
       totalC += Number(item.carbs) || 0;
       totalF += Number(item.fat) || 0;
+      totalFiber += Number(item.fiber) || 0;
+      totalSugar += Number(item.sugar) || 0;
+      totalSatFat += Number(item.satFat) || 0;
+      totalSalt += Number(item.salt) || 0;
     }
 
     const goal = Number(settings.kcalGoal) || 2500;
@@ -858,6 +868,9 @@
     document.getElementById('food-carbs-bar').style.width = `${Math.min(100, Math.round((totalC / cGoal) * 100))}%`;
     document.getElementById('food-fat-bar').style.width = `${Math.min(100, Math.round((totalF / fGoal) * 100))}%`;
 
+    document.getElementById('food-extra-totals').textContent =
+      `Błonnik: ${Math.round(totalFiber * 10) / 10} g · Cukry: ${Math.round(totalSugar * 10) / 10} g · Nasycone: ${Math.round(totalSatFat * 10) / 10} g · Sól: ${Math.round(totalSalt * 10) / 10} g`;
+
     const listEl = document.getElementById('food-entries-list');
     if (dayEntries.length === 0) {
       listEl.innerHTML = `<div class="empty-state" style="padding:20px 0;"><p>Brak wpisów na ten dzień. Kliknij <strong>„+ Dodaj posiłek / jedzenie”</strong> powyżej.</p></div>`;
@@ -868,23 +881,29 @@
       const items = dayEntries.filter((e) => e.meal === mealName);
       if (items.length === 0) return '';
       const mealKcal = items.reduce((acc, i) => acc + (Number(i.kcal) || 0), 0);
-      const rows = items.map((i) => `
+      const rows = items.map((i) => {
+        const fiberPart = Number(i.fiber) > 0 ? ` · Bł: ${Math.round(i.fiber * 10) / 10}g` : '';
+        return `
         <div class="food-entry-row">
           <div>
             <div class="food-entry-name">${escapeHtml(i.name)}${i.grams ? ` (${formatWeight(i.grams)} g)` : ''}</div>
-            <div class="food-entry-macros">B: ${Math.round(i.protein)}g · W: ${Math.round(i.carbs)}g · T: ${Math.round(i.fat)}g</div>
+            <div class="food-entry-macros">B: ${Math.round(i.protein)}g · W: ${Math.round(i.carbs)}g · T: ${Math.round(i.fat)}g${fiberPart}</div>
           </div>
           <div class="food-entry-right">
             <span class="food-entry-kcal">${Math.round(i.kcal)} kcal</span>
             <button type="button" class="btn-del-food" data-del-food="${i.id}" title="Usuń">✕</button>
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
       return `
         <section class="food-meal-group">
           <div class="food-meal-header">
             <span>${escapeHtml(mealName)}</span>
-            <span class="food-meal-kcal">${Math.round(mealKcal)} kcal</span>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <button type="button" class="btn-save-meal-preset" data-save-meal-preset="${escapeHtml(mealName)}">⭐ Zapisz zestaw</button>
+              <span class="food-meal-kcal">${Math.round(mealKcal)} kcal</span>
+            </div>
           </div>
           ${rows}
         </section>
@@ -1166,15 +1185,37 @@
     document.getElementById('food-grams-input').value = String(Math.round(grams * 10) / 10);
     if (!selectedFoodBase) return;
     const ratio = grams / 100;
-    document.getElementById('food-kcal-input').value = String(Math.round(selectedFoodBase.kcal * ratio));
-    document.getElementById('food-protein-input').value = String(Math.round(selectedFoodBase.protein * ratio * 10) / 10);
-    document.getElementById('food-carbs-input').value = String(Math.round(selectedFoodBase.carbs * ratio * 10) / 10);
-    document.getElementById('food-fat-input').value = String(Math.round(selectedFoodBase.fat * ratio * 10) / 10);
+    document.getElementById('food-kcal-input').value = String(Math.round((selectedFoodBase.kcal || 0) * ratio));
+    document.getElementById('food-protein-input').value = String(Math.round((selectedFoodBase.protein || 0) * ratio * 10) / 10);
+    document.getElementById('food-carbs-input').value = String(Math.round((selectedFoodBase.carbs || 0) * ratio * 10) / 10);
+    document.getElementById('food-fat-input').value = String(Math.round((selectedFoodBase.fat || 0) * ratio * 10) / 10);
+    document.getElementById('food-fiber-input').value = String(Math.round((selectedFoodBase.fiber || 0) * ratio * 10) / 10);
+    document.getElementById('food-sugar-input').value = String(Math.round((selectedFoodBase.sugar || 0) * ratio * 10) / 10);
+    document.getElementById('food-satfat-input').value = String(Math.round((selectedFoodBase.satFat || 0) * ratio * 10) / 10);
+    document.getElementById('food-salt-input').value = String(Math.round((selectedFoodBase.salt || 0) * ratio * 100) / 100);
   }
 
   function applyFoodBaseToForm(foodBase) {
     selectedFoodBase = foodBase;
     document.getElementById('food-name-input').value = foodBase.name;
+
+    const infoBox = document.getElementById('food-extra-info-box');
+    const infoParts = [];
+    if (foodBase.nutri && /^[a-e]$/i.test(foodBase.nutri)) {
+      const g = foodBase.nutri.toLowerCase();
+      infoParts.push(`<span class="nutri-badge nutri-${g}">Nutri-Score ${g.toUpperCase()}</span>`);
+    }
+    if (foodBase.brand) infoParts.push(`<strong>Marka:</strong> ${escapeHtml(foodBase.brand)}`);
+    if (foodBase.ingredients) {
+      const shortIng = foodBase.ingredients.length > 220 ? `${foodBase.ingredients.slice(0, 220)}…` : foodBase.ingredients;
+      infoParts.push(`<div style="margin-top:4px;"><strong>Skład:</strong> ${escapeHtml(shortIng)}</div>`);
+    }
+    if (infoParts.length > 0) {
+      infoBox.innerHTML = infoParts.join(' ');
+      infoBox.classList.remove('hidden');
+    } else {
+      infoBox.classList.add('hidden');
+    }
 
     const chipsEl = document.getElementById('food-portion-chips');
     const piecesBox = document.getElementById('food-pieces-box');
@@ -1245,6 +1286,10 @@
       const protein = Math.round((Number(nut.proteins_100g) || 0) * 10) / 10;
       const carbs = Math.round((Number(nut.carbohydrates_100g) || 0) * 10) / 10;
       const fat = Math.round((Number(nut.fat_100g) || 0) * 10) / 10;
+      const fiber = Math.round((Number(nut.fiber_100g) || 0) * 10) / 10;
+      const sugar = Math.round((Number(nut.sugars_100g) || 0) * 10) / 10;
+      const satFat = Math.round((Number(nut['saturated-fat_100g']) || 0) * 10) / 10;
+      const salt = Math.round((Number(nut.salt_100g) || 0) * 100) / 100;
       const meta = parseOffQuantity(p);
 
       const foodObj = {
@@ -1254,6 +1299,13 @@
         protein,
         carbs,
         fat,
+        fiber,
+        sugar,
+        satFat,
+        salt,
+        brand: p.brands || '',
+        nutri: p.nutriscore_grade || '',
+        ingredients: p.ingredients_text_pl || p.ingredients_text || '',
         packageGrams: meta.packageGrams,
         unit: meta.unit,
         pieceGrams: meta.pieceGrams,
@@ -1286,6 +1338,27 @@
 
   function renderFoodCatalog() {
     const query = document.getElementById('food-catalog-search').value.trim().toLowerCase();
+
+    const customSection = document.getElementById('food-custom-section');
+    const customList = document.getElementById('food-custom-list');
+    const filteredCustom = customFoods.filter((f) => !query || f.name.toLowerCase().includes(query));
+    if (filteredCustom.length > 0) {
+      customSection.classList.remove('hidden');
+      customList.innerHTML = filteredCustom.map((f) => `
+        <div class="catalog-item" data-custom-food-id="${f.id}">
+          <div>
+            <div class="catalog-item-name">${escapeHtml(f.name)}${f.grams ? ` (${formatWeight(f.grams)} g)` : ''}</div>
+            <div class="catalog-item-sub">${Math.round(f.kcal)} kcal · B ${Math.round(f.protein)}g · W ${Math.round(f.carbs)}g · T ${Math.round(f.fat)}g</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="color:var(--accent); font-weight:700;">+1</span>
+            <button type="button" class="btn-del-food" data-del-custom-food="${f.id}" title="Usuń zestaw">✕</button>
+          </div>
+        </div>
+      `).join('');
+    } else {
+      customSection.classList.add('hidden');
+    }
 
     const recentSection = document.getElementById('food-recent-section');
     const recentList = document.getElementById('food-recent-list');
@@ -1327,11 +1400,12 @@
   // Backup & Demo Data
   function exportData() {
     const payload = {
-      version: 2,
+      version: 3,
       exportedAt: new Date().toISOString(),
       workouts,
       exercises,
       foodEntries,
+      customFoods,
       settings,
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -1353,10 +1427,12 @@
         workouts = data.workouts;
         if (Array.isArray(data.exercises)) exercises = data.exercises;
         if (Array.isArray(data.foodEntries)) foodEntries = data.foodEntries;
+        if (Array.isArray(data.customFoods)) customFoods = data.customFoods;
         if (data.settings) settings = Object.assign(settings, data.settings);
         saveJSON(STORAGE_KEYS.WORKOUTS, workouts);
         saveJSON(STORAGE_KEYS.EXERCISES, exercises);
         saveJSON(STORAGE_KEYS.FOOD, foodEntries);
+        saveJSON(STORAGE_KEYS.CUSTOM_FOODS, customFoods);
         saveJSON(STORAGE_KEYS.SETTINGS, settings);
         applySettingsUI();
         renderFoodView();
@@ -1597,12 +1673,14 @@
       workouts = [];
       activeWorkout = null;
       foodEntries = [];
+      customFoods = [];
       barcodeCache = {};
       exercises = [...DEFAULT_EXERCISES];
       localStorage.removeItem(STORAGE_KEYS.WORKOUTS);
       localStorage.removeItem(STORAGE_KEYS.ACTIVE);
       localStorage.removeItem(STORAGE_KEYS.EXERCISES);
       localStorage.removeItem(STORAGE_KEYS.FOOD);
+      localStorage.removeItem(STORAGE_KEYS.CUSTOM_FOODS);
       localStorage.removeItem(STORAGE_KEYS.BARCODE_CACHE);
       renderWorkoutView();
       renderFoodView();
@@ -1621,6 +1699,11 @@
       document.getElementById('food-protein-input').value = '0';
       document.getElementById('food-carbs-input').value = '0';
       document.getElementById('food-fat-input').value = '0';
+      document.getElementById('food-fiber-input').value = '0';
+      document.getElementById('food-sugar-input').value = '0';
+      document.getElementById('food-satfat-input').value = '0';
+      document.getElementById('food-salt-input').value = '0';
+      document.getElementById('food-extra-info-box').classList.add('hidden');
       document.getElementById('food-portion-chips').classList.add('hidden');
       document.getElementById('food-pieces-box').classList.add('hidden');
       setFoodModalMode('catalog');
@@ -1647,6 +1730,42 @@
     document.getElementById('btn-lookup-barcode').addEventListener('click', () => {
       lookupBarcode(document.getElementById('barcode-manual-input').value);
     });
+    document.getElementById('food-custom-list').addEventListener('click', (e) => {
+      const delBtn = e.target.closest('[data-del-custom-food]');
+      if (delBtn) {
+        e.stopPropagation();
+        const cid = delBtn.dataset.delCustomFood;
+        customFoods = customFoods.filter((c) => c.id !== cid);
+        saveJSON(STORAGE_KEYS.CUSTOM_FOODS, customFoods);
+        renderFoodCatalog();
+        showToast('Usunięto zestaw');
+        return;
+      }
+      const item = e.target.closest('[data-custom-food-id]');
+      if (!item) return;
+      const preset = customFoods.find((c) => c.id === item.dataset.customFoodId);
+      if (!preset) return;
+      foodEntries.push({
+        id: `food-${Date.now()}`,
+        date: foodDateStr,
+        meal: preset.meal || 'Obiad',
+        name: preset.name,
+        grams: preset.grams || 0,
+        kcal: preset.kcal,
+        protein: preset.protein,
+        carbs: preset.carbs,
+        fat: preset.fat,
+        fiber: preset.fiber || 0,
+        sugar: preset.sugar || 0,
+        satFat: preset.satFat || 0,
+        salt: preset.salt || 0,
+      });
+      saveJSON(STORAGE_KEYS.FOOD, foodEntries);
+      closeModal('modal-add-food');
+      renderFoodView();
+      showToast(`Dodano zestaw: ${preset.name} ⭐`);
+    });
+
     document.getElementById('food-recent-list').addEventListener('click', (e) => {
       const item = e.target.closest('[data-recent-food-id]');
       if (!item) return;
@@ -1662,6 +1781,10 @@
         protein: src.protein,
         carbs: src.carbs,
         fat: src.fat,
+        fiber: src.fiber || 0,
+        sugar: src.sugar || 0,
+        satFat: src.satFat || 0,
+        salt: src.salt || 0,
       });
       saveJSON(STORAGE_KEYS.FOOD, foodEntries);
       closeModal('modal-add-food');
@@ -1676,12 +1799,7 @@
 
     document.getElementById('food-grams-input').addEventListener('input', (e) => {
       if (!selectedFoodBase) return;
-      const g = parseDecimal(e.target.value);
-      const ratio = g / 100;
-      document.getElementById('food-kcal-input').value = String(Math.round(selectedFoodBase.kcal * ratio));
-      document.getElementById('food-protein-input').value = String(Math.round(selectedFoodBase.protein * ratio * 10) / 10);
-      document.getElementById('food-carbs-input').value = String(Math.round(selectedFoodBase.carbs * ratio * 10) / 10);
-      document.getElementById('food-fat-input').value = String(Math.round(selectedFoodBase.fat * ratio * 10) / 10);
+      scaleFoodByGrams(parseDecimal(e.target.value));
     });
 
     document.getElementById('food-portion-chips').addEventListener('click', (e) => {
@@ -1727,15 +1845,68 @@
         protein: parseDecimal(document.getElementById('food-protein-input').value),
         carbs: parseDecimal(document.getElementById('food-carbs-input').value),
         fat: parseDecimal(document.getElementById('food-fat-input').value),
+        fiber: parseDecimal(document.getElementById('food-fiber-input').value),
+        sugar: parseDecimal(document.getElementById('food-sugar-input').value),
+        satFat: parseDecimal(document.getElementById('food-satfat-input').value),
+        salt: parseDecimal(document.getElementById('food-salt-input').value),
       };
       foodEntries.push(entry);
       saveJSON(STORAGE_KEYS.FOOD, foodEntries);
+
+      const savePreset = document.getElementById('food-save-preset-checkbox');
+      if (savePreset && savePreset.checked) {
+        customFoods.unshift({
+          id: `preset-${Date.now()}`,
+          name: entry.name,
+          meal: entry.meal,
+          grams: entry.grams,
+          kcal: entry.kcal,
+          protein: entry.protein,
+          carbs: entry.carbs,
+          fat: entry.fat,
+          fiber: entry.fiber,
+          sugar: entry.sugar,
+          satFat: entry.satFat,
+          salt: entry.salt,
+        });
+        saveJSON(STORAGE_KEYS.CUSTOM_FOODS, customFoods);
+        savePreset.checked = false;
+      }
+
       closeModal('modal-add-food');
       renderFoodView();
       showToast('Dodano do dziennika diety 🍽️');
     });
 
     document.getElementById('food-entries-list').addEventListener('click', (e) => {
+      const saveMealBtn = e.target.closest('[data-save-meal-preset]');
+      if (saveMealBtn) {
+        const mealName = saveMealBtn.dataset.saveMealPreset;
+        const items = foodEntries.filter((f) => f.date === foodDateStr && f.meal === mealName);
+        if (items.length === 0) return;
+        const defaultTitle = `${mealName} (${items.map((i) => i.name).slice(0, 2).join(' + ')})`;
+        const title = prompt('Nazwa własnego zestawu:', defaultTitle.slice(0, 50));
+        if (!title || !title.trim()) return;
+        const sum = (field) => Math.round(items.reduce((acc, i) => acc + (Number(i[field]) || 0), 0) * 10) / 10;
+        customFoods.unshift({
+          id: `preset-${Date.now()}`,
+          name: title.trim(),
+          meal: mealName,
+          grams: sum('grams'),
+          kcal: Math.round(sum('kcal')),
+          protein: sum('protein'),
+          carbs: sum('carbs'),
+          fat: sum('fat'),
+          fiber: sum('fiber'),
+          sugar: sum('sugar'),
+          satFat: sum('satFat'),
+          salt: sum('salt'),
+        });
+        saveJSON(STORAGE_KEYS.CUSTOM_FOODS, customFoods);
+        showToast(`Zapisano zestaw „${title.trim()}” ⭐`);
+        return;
+      }
+
       const btn = e.target.closest('[data-del-food]');
       if (!btn) return;
       const id = btn.dataset.delFood;
@@ -1750,7 +1921,35 @@
       document.getElementById('input-protein-goal').value = String(settings.proteinGoal || 160);
       document.getElementById('input-carbs-goal').value = String(settings.carbsGoal || 280);
       document.getElementById('input-fat-goal').value = String(settings.fatGoal || 75);
+      document.getElementById('tdee-calc-box').classList.add('hidden');
       openModal('modal-kcal-goal');
+    });
+
+    document.getElementById('btn-toggle-tdee').addEventListener('click', () => {
+      document.getElementById('tdee-calc-box').classList.toggle('hidden');
+    });
+
+    document.getElementById('btn-calc-tdee').addEventListener('click', () => {
+      const sex = document.getElementById('tdee-sex').value;
+      const age = Math.max(12, parseIntSafe(document.getElementById('tdee-age').value));
+      const weight = Math.max(30, parseDecimal(document.getElementById('tdee-weight').value));
+      const height = Math.max(120, parseIntSafe(document.getElementById('tdee-height').value));
+      const act = parseFloat(document.getElementById('tdee-activity').value) || 1.55;
+      const goalDelta = parseInt(document.getElementById('tdee-goal').value, 10) || 0;
+
+      // Wzór Mifflin-St Jeor
+      const bmr = 10 * weight + 6.25 * height - 5 * age + (sex === 'm' ? 5 : -161);
+      const targetKcal = Math.max(1200, Math.round((bmr * act + goalDelta) / 10) * 10);
+      const proteinPerKg = goalDelta < 0 ? 2.2 : 2.0;
+      const proteinG = Math.round(weight * proteinPerKg);
+      const fatG = Math.round((targetKcal * 0.25) / 9);
+      const carbsG = Math.max(50, Math.round((targetKcal - proteinG * 4 - fatG * 9) / 4));
+
+      document.getElementById('input-kcal-goal').value = String(targetKcal);
+      document.getElementById('input-protein-goal').value = String(proteinG);
+      document.getElementById('input-carbs-goal').value = String(carbsG);
+      document.getElementById('input-fat-goal').value = String(fatG);
+      showToast(`Wyliczono: ${targetKcal} kcal (B ${proteinG}g / W ${carbsG}g / T ${fatG}g)`);
     });
 
     document.getElementById('form-kcal-goal').addEventListener('submit', (e) => {

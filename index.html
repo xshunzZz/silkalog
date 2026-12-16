@@ -145,6 +145,9 @@
               <div class="macro-bar-track"><div id="food-fat-bar" class="macro-bar-fill" style="width:0%"></div></div>
             </div>
           </div>
+          <div id="food-extra-totals" class="extra-totals-row">
+            Błonnik: 0 g · Cukry: 0 g · Nasycone: 0 g · Sól: 0 g
+          </div>
         </div>
 
         <button type="button" id="btn-open-add-food" class="btn-primary btn-lg" style="margin-bottom: 14px;">
@@ -224,7 +227,7 @@
             <button type="button" id="btn-load-demo" class="btn-ghost">Załaduj przykładowe dane</button>
             <button type="button" id="btn-clear-all" class="btn-ghost-danger">Wyczyść wszystko</button>
           </div>
-          <p class="settings-desc" style="margin-top:12px; margin-bottom:0; text-align:center;">Wersja aplikacji: <strong>v7</strong></p>
+          <p class="settings-desc" style="margin-top:12px; margin-bottom:0; text-align:center;">Wersja aplikacji: <strong>v9</strong></p>
         </div>
       </section>
     </main>
@@ -344,6 +347,10 @@
 
         <div id="food-mode-catalog">
           <input id="food-catalog-search" type="search" class="search-input" placeholder="Szukaj produktu (np. kurczak, ryż)..." style="width:100%; margin-bottom:10px;" />
+          <div id="food-custom-section" class="hidden" style="margin-bottom:12px;">
+            <div class="recent-section-title">⭐ Moje zestawy i produkty</div>
+            <div id="food-custom-list" class="modal-list"></div>
+          </div>
           <div id="food-recent-section" class="hidden" style="margin-bottom:12px;">
             <div class="recent-section-title">🕒 Ostatnio dodane (1 klik)</div>
             <div id="food-recent-list" class="modal-list"></div>
@@ -427,43 +434,119 @@
               <input id="food-fat-input" type="text" inputmode="decimal" class="form-input" placeholder="0" value="0" />
             </label>
           </div>
+          <div class="form-row-2">
+            <label class="form-label">
+              Błonnik (g)
+              <input id="food-fiber-input" type="text" inputmode="decimal" class="form-input" placeholder="0" value="0" />
+            </label>
+            <label class="form-label">
+              w tym Cukry (g)
+              <input id="food-sugar-input" type="text" inputmode="decimal" class="form-input" placeholder="0" value="0" />
+            </label>
+          </div>
+          <div class="form-row-2">
+            <label class="form-label">
+              Kw. nasycone (g)
+              <input id="food-satfat-input" type="text" inputmode="decimal" class="form-input" placeholder="0" value="0" />
+            </label>
+            <label class="form-label">
+              Sól (g)
+              <input id="food-salt-input" type="text" inputmode="decimal" class="form-input" placeholder="0" value="0" />
+            </label>
+          </div>
+          <div id="food-extra-info-box" class="product-meta-box hidden"></div>
+          <label class="save-preset-check">
+            <input id="food-save-preset-checkbox" type="checkbox" />
+            <span>Zapisz też na stałe w „Moich zestawach”</span>
+          </label>
           <button type="submit" class="btn-primary btn-lg">Zapisz posiłek</button>
         </form>
       </div>
     </div>
   </div>
 
-  <!-- MODAL: Cel kaloryczny i makro -->
+  <!-- MODAL: Cel kaloryczny i makro + Kalkulator TDEE -->
   <div id="modal-kcal-goal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-backdrop" data-close="modal-kcal-goal"></div>
     <div class="modal-sheet">
       <div class="modal-header">
-        <h2>Dzienne cele (kcal i makro)</h2>
+        <h2>Dzienne cele i kalkulator TDEE</h2>
         <button type="button" class="modal-close" data-close="modal-kcal-goal">✕</button>
       </div>
-      <form id="form-kcal-goal" class="modal-body form-stack">
-        <div class="form-row-2">
+      <div class="modal-body">
+        <button type="button" id="btn-toggle-tdee" class="btn-secondary btn-lg" style="margin-bottom:12px;">
+          🧮 Oblicz automatycznie (Kalkulator TDEE)
+        </button>
+
+        <div id="tdee-calc-box" class="tdee-box hidden">
+          <div class="form-row-2">
+            <label class="form-label">
+              Płeć
+              <select id="tdee-sex" class="form-input">
+                <option value="m">Mężczyzna</option>
+                <option value="f">Kobieta</option>
+              </select>
+            </label>
+            <label class="form-label">
+              Wiek (lata)
+              <input id="tdee-age" type="text" inputmode="numeric" class="form-input" value="25" />
+            </label>
+          </div>
+          <div class="form-row-2">
+            <label class="form-label">
+              Waga (kg)
+              <input id="tdee-weight" type="text" inputmode="decimal" class="form-input" value="80" />
+            </label>
+            <label class="form-label">
+              Wzrost (cm)
+              <input id="tdee-height" type="text" inputmode="numeric" class="form-input" value="180" />
+            </label>
+          </div>
           <label class="form-label">
-            Kalorie (kcal)
-            <input id="input-kcal-goal" type="text" inputmode="numeric" class="form-input" value="2500" required />
+            Aktywność w tygodniu
+            <select id="tdee-activity" class="form-input">
+              <option value="1.2">Siedzący tryb (brak treningów)</option>
+              <option value="1.375">Lekka (1–2 treningi / tydz.)</option>
+              <option value="1.55" selected>Średnia (3–4 treningi / tydz.)</option>
+              <option value="1.725">Wysoka (5–6 treningów / tydz.)</option>
+            </select>
           </label>
           <label class="form-label">
-            Białko (g)
-            <input id="input-protein-goal" type="text" inputmode="numeric" class="form-input" value="160" required />
+            Twój cel
+            <select id="tdee-goal" class="form-input">
+              <option value="-400">Redukcja (−400 kcal)</option>
+              <option value="-250">Lekka redukcja (−250 kcal)</option>
+              <option value="0" selected>Utrzymanie wagi (0 kcal)</option>
+              <option value="300">Masa mięśniowa (+300 kcal)</option>
+            </select>
           </label>
+          <button type="button" id="btn-calc-tdee" class="btn-primary btn-lg">Przelicz i wstaw poniżej</button>
         </div>
-        <div class="form-row-2">
-          <label class="form-label">
-            Węglowodany (g)
-            <input id="input-carbs-goal" type="text" inputmode="numeric" class="form-input" value="280" required />
-          </label>
-          <label class="form-label">
-            Tłuszcze (g)
-            <input id="input-fat-goal" type="text" inputmode="numeric" class="form-input" value="75" required />
-          </label>
-        </div>
-        <button type="submit" class="btn-primary btn-lg">Zapisz cele</button>
-      </form>
+
+        <form id="form-kcal-goal" class="form-stack">
+          <div class="form-row-2">
+            <label class="form-label">
+              Kalorie (kcal)
+              <input id="input-kcal-goal" type="text" inputmode="numeric" class="form-input" value="2500" required />
+            </label>
+            <label class="form-label">
+              Białko (g)
+              <input id="input-protein-goal" type="text" inputmode="numeric" class="form-input" value="160" required />
+            </label>
+          </div>
+          <div class="form-row-2">
+            <label class="form-label">
+              Węglowodany (g)
+              <input id="input-carbs-goal" type="text" inputmode="numeric" class="form-input" value="280" required />
+            </label>
+            <label class="form-label">
+              Tłuszcze (g)
+              <input id="input-fat-goal" type="text" inputmode="numeric" class="form-input" value="75" required />
+            </label>
+          </div>
+          <button type="submit" class="btn-primary btn-lg">Zapisz cele</button>
+        </form>
+      </div>
     </div>
   </div>
 

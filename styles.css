@@ -1355,3 +1355,77 @@ button, input, select {
   background: var(--accent-soft);
   color: var(--accent);
 }
+
+.extra-totals-row {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.product-meta-box {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.nutri-badge {
+  display: inline-block;
+  font-weight: 800;
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  text-transform: uppercase;
+  margin-right: 6px;
+  color: #fff;
+}
+.nutri-a { background: #16a34a; }
+.nutri-b { background: #65a30d; }
+.nutri-c { background: #ca8a04; }
+.nutri-d { background: #ea580c; }
+.nutri-e { background: #dc2626; }
+
+.tdee-box {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.save-preset-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.save-preset-check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+}
+
+.btn-save-meal-preset {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+}
