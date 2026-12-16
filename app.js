@@ -87,6 +87,7 @@
   let durationInterval = null;
   let foodDateStr = new Date().toISOString().slice(0, 10);
   let selectedFoodBase = null;
+  let lastScannedBarcode = null;
 
   // Rest timer state
   let restTotal = 0;
@@ -1023,6 +1024,7 @@
     const readerEl = document.getElementById('barcode-reader');
     const videoEl = document.getElementById('barcode-video');
     readerEl.classList.remove('hidden');
+    document.body.classList.add('scanning-active');
     document.getElementById('btn-start-scan').classList.add('hidden');
     document.getElementById('btn-stop-scan').classList.remove('hidden');
     setBarcodeStatus('Uruchamianie kamery...');
@@ -1141,6 +1143,7 @@
     isDecodingFrame = false;
     scanZoomOn = false;
     scanTorchOn = false;
+    document.body.classList.remove('scanning-active');
     if (barcodeStream) {
       barcodeStream.getTracks().forEach((t) => t.stop());
       barcodeStream = null;
@@ -1269,21 +1272,41 @@
 
   function offProductToFoodObj(p, code) {
     const nut = p.nutriments || {};
+    const meta = parseOffQuantity(p);
     const name = p.product_name_pl || p.product_name || p.generic_name || `Produkt ${code}`;
     const rawKj = Number(nut['energy-kj_100g']) || Number(nut['energy_100g']) || 0;
-    const kcal = Math.round(
-      nut['energy-kcal_100g'] !== undefined
-        ? Number(nut['energy-kcal_100g']) || 0
-        : rawKj / 4.184
-    );
-    const meta = parseOffQuantity(p);
+    const hasKcal = nut['energy-kcal_100g'] !== undefined && nut['energy-kcal_100g'] !== null && nut['energy-kcal_100g'] !== '';
+    let kcal = Math.round(hasKcal ? Number(nut['energy-kcal_100g']) || 0 : rawKj / 4.184);
+    let protein = Math.round((Number(nut.proteins_100g) || 0) * 10) / 10;
+    let carbs = Math.round((Number(nut.carbohydrates_100g) || 0) * 10) / 10;
+    let fat = Math.round((Number(nut.fat_100g) || 0) * 10) / 10;
+
+    // Fallback: czasem w Open Food Facts dane są podane tylko "na porcję" (_serving)
+    const servingG = meta.pieceGrams || meta.packageGrams || 0;
+    if (kcal === 0 && servingG > 0 && Number(nut['energy-kcal_serving']) > 0) {
+      const k = 100 / servingG;
+      kcal = Math.round((Number(nut['energy-kcal_serving']) || 0) * k);
+      if (protein === 0) protein = Math.round((Number(nut.proteins_serving) || 0) * k * 10) / 10;
+      if (carbs === 0) carbs = Math.round((Number(nut.carbohydrates_serving) || 0) * k * 10) / 10;
+      if (fat === 0) fat = Math.round((Number(nut.fat_serving) || 0) * k * 10) / 10;
+    }
+
+    const alcohol = Number(nut.alcohol_100g) || 0;
+    let estimatedFromAlcohol = false;
+
+    if (kcal === 0 && alcohol > 0) {
+      kcal = Math.round(alcohol * 7 + carbs * 4 + protein * 4 + fat * 9);
+      estimatedFromAlcohol = true;
+    }
+
     return {
       id: `barcode-${code}`,
+      barcode: String(code),
       name,
       kcal,
-      protein: Math.round((Number(nut.proteins_100g) || 0) * 10) / 10,
-      carbs: Math.round((Number(nut.carbohydrates_100g) || 0) * 10) / 10,
-      fat: Math.round((Number(nut.fat_100g) || 0) * 10) / 10,
+      protein,
+      carbs,
+      fat,
       fiber: Math.round((Number(nut.fiber_100g) || 0) * 10) / 10,
       sugar: Math.round((Number(nut.sugars_100g) || 0) * 10) / 10,
       satFat: Math.round((Number(nut['saturated-fat_100g']) || 0) * 10) / 10,
@@ -1291,6 +1314,8 @@
       brand: p.brands || '',
       nutri: p.nutriscore_grade || '',
       ingredients: p.ingredients_text_pl || p.ingredients_text || '',
+      missingNutrition: kcal === 0 && protein === 0 && carbs === 0 && fat === 0,
+      estimatedFromAlcohol,
       packageGrams: meta.packageGrams,
       unit: meta.unit,
       pieceGrams: meta.pieceGrams,
@@ -1345,6 +1370,7 @@
     document.getElementById('off-search-results').classList.add('hidden');
 
     if (barcodeCache[code]) {
+      lastScannedBarcode = code;
       setBarcodeStatus('');
       applyFoodBaseToForm(barcodeCache[code]);
       showToast('Wczytano z pamięci telefonu ⚡');
@@ -1357,16 +1383,26 @@
       if (!res.ok) throw new Error('HTTP error');
       const data = await res.json();
       if (data.status !== 1 || !data.product) {
+        lastScannedBarcode = code;
         setBarcodeStatus(`Nie znaleziono produktu o kodzie ${code}. Możesz dodać go ręcznie.`, true);
         return;
       }
       const foodObj = offProductToFoodObj(data.product, code);
-      barcodeCache[code] = foodObj;
-      saveJSON(STORAGE_KEYS.BARCODE_CACHE, barcodeCache);
+      lastScannedBarcode = code;
+      if (!foodObj.missingNutrition) {
+        barcodeCache[code] = foodObj;
+        saveJSON(STORAGE_KEYS.BARCODE_CACHE, barcodeCache);
+      }
 
       setBarcodeStatus('');
       applyFoodBaseToForm(foodObj);
-      showToast(foodObj.packageGrams ? `Znaleziono! Ustawiono ${foodObj.packageGrams} ${foodObj.unit}` : 'Znaleziono produkt!');
+      if (foodObj.missingNutrition) {
+        showToast('Baza nie ma kalorii tego produktu — wpisz raz, a zapamiętam!');
+      } else if (foodObj.estimatedFromAlcohol) {
+        showToast('Oszacowano kalorie na podstawie % alkoholu');
+      } else {
+        showToast(foodObj.packageGrams ? `Znaleziono! Ustawiono ${foodObj.packageGrams} ${foodObj.unit}` : 'Znaleziono produkt!');
+      }
     } catch {
       setBarcodeStatus('Błąd połączenia z bazą Open Food Facts. Sprawdź internet.', true);
     }
@@ -1744,6 +1780,7 @@
     document.getElementById('food-next-day').addEventListener('click', () => shiftFoodDate(1));
     document.getElementById('btn-open-add-food').addEventListener('click', () => {
       selectedFoodBase = null;
+      lastScannedBarcode = null;
       document.getElementById('form-add-food').reset();
       document.getElementById('food-grams-input').value = '100';
       document.getElementById('food-protein-input').value = '0';
@@ -1935,6 +1972,27 @@
       };
       foodEntries.push(entry);
       saveJSON(STORAGE_KEYS.FOOD, foodEntries);
+
+      // Jeśli produkt był zeskanowany i nie miał danych w bazie (lub je poprawiono), zapisz na 100g w pamięci kodów
+      if (lastScannedBarcode && entry.grams > 0 && entry.kcal > 0) {
+        const factor = 100 / entry.grams;
+        barcodeCache[lastScannedBarcode] = Object.assign({}, selectedFoodBase || {}, {
+          id: `barcode-${lastScannedBarcode}`,
+          barcode: lastScannedBarcode,
+          name: entry.name,
+          kcal: Math.round(entry.kcal * factor),
+          protein: Math.round(entry.protein * factor * 10) / 10,
+          carbs: Math.round(entry.carbs * factor * 10) / 10,
+          fat: Math.round(entry.fat * factor * 10) / 10,
+          fiber: Math.round(entry.fiber * factor * 10) / 10,
+          sugar: Math.round(entry.sugar * factor * 10) / 10,
+          satFat: Math.round(entry.satFat * factor * 10) / 10,
+          salt: Math.round(entry.salt * factor * 100) / 100,
+          packageGrams: entry.grams,
+          missingNutrition: false,
+        });
+        saveJSON(STORAGE_KEYS.BARCODE_CACHE, barcodeCache);
+      }
 
       const savePreset = document.getElementById('food-save-preset-checkbox');
       if (savePreset && savePreset.checked) {

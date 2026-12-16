@@ -1433,3 +1433,30 @@ button, input, select {
   border-radius: 999px;
   cursor: pointer;
 }
+
+/* Dimming whole screen around camera when scanning */
+body.scanning-active #modal-add-food .modal-backdrop {
+  background: rgba(0, 0, 0, 0.94);
+  transition: background 0.25s ease;
+}
+
+body.scanning-active #modal-add-food .modal-sheet {
+  background: #07080b;
+  border-color: transparent;
+  transition: background 0.25s ease;
+}
+
+body.scanning-active #modal-add-food .modal-header,
+body.scanning-active #modal-add-food .food-mode-tabs,
+body.scanning-active #food-mode-scan .settings-desc,
+body.scanning-active #food-mode-scan .search-bar-wrap,
+body.scanning-active #food-mode-scan #off-search-results {
+  opacity: 0.12;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+body.scanning-active #barcode-reader {
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 36px rgba(255, 107, 44, 0.28);
+}
