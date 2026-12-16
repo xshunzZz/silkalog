@@ -1077,38 +1077,42 @@
 
   let scanCanvas = null;
   let scanCtx = null;
+  let nativeDetector = null;
+  if ('BarcodeDetector' in window) {
+    try {
+      nativeDetector = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'] });
+    } catch {
+      nativeDetector = null;
+    }
+  }
 
   function captureVideoFrameDataUrl(video, rotate90) {
     if (!video || !video.videoWidth || !video.videoHeight) return null;
-    const w = video.videoWidth;
-    const h = video.videoHeight;
-    const maxDim = 800;
-    const scale = Math.min(1, maxDim / Math.max(w, h));
-    const sw = Math.round(w * scale);
-    const sh = Math.round(h * scale);
+    const vw = video.videoWidth;
+    const vh = video.videoHeight;
+    // Wycinamy środkowy kwadrat (72% krótszego boku) - 2x szybsze dekodowanie i większa ostrość na kodzie
+    const cropSize = Math.round(Math.min(vw, vh) * 0.72);
+    const sx = Math.round((vw - cropSize) / 2);
+    const sy = Math.round((vh - cropSize) / 2);
+    const outSize = Math.min(640, cropSize);
 
     if (!scanCanvas) {
       scanCanvas = document.createElement('canvas');
       scanCtx = scanCanvas.getContext('2d', { willReadFrequently: false });
     }
+    scanCanvas.width = outSize;
+    scanCanvas.height = outSize;
+    scanCtx.save();
+    if ('filter' in scanCtx) scanCtx.filter = 'contrast(1.35) grayscale(1)';
     if (rotate90) {
-      scanCanvas.width = sh;
-      scanCanvas.height = sw;
-      scanCtx.save();
-      if ('filter' in scanCtx) scanCtx.filter = 'contrast(1.35) grayscale(1)';
-      scanCtx.translate(scanCanvas.width / 2, scanCanvas.height / 2);
+      scanCtx.translate(outSize / 2, outSize / 2);
       scanCtx.rotate(Math.PI / 2);
-      scanCtx.drawImage(video, -sw / 2, -sh / 2, sw, sh);
-      scanCtx.restore();
+      scanCtx.drawImage(video, sx, sy, cropSize, cropSize, -outSize / 2, -outSize / 2, outSize, outSize);
     } else {
-      scanCanvas.width = sw;
-      scanCanvas.height = sh;
-      scanCtx.save();
-      if ('filter' in scanCtx) scanCtx.filter = 'contrast(1.35) grayscale(1)';
-      scanCtx.drawImage(video, 0, 0, sw, sh);
-      scanCtx.restore();
+      scanCtx.drawImage(video, sx, sy, cropSize, cropSize, 0, 0, outSize, outSize);
     }
-    return scanCanvas.toDataURL('image/jpeg', 0.85);
+    scanCtx.restore();
+    return scanCanvas.toDataURL('image/jpeg', 0.72);
   }
 
   async function startBarcodeScanner() {
@@ -1154,11 +1158,21 @@
         if (!barcodeStream || isDecodingFrame || videoEl.readyState < 2) return;
         isDecodingFrame = true;
         try {
-          const rotate90 = frameTickCount % 2 === 1;
-          frameTickCount += 1;
-          const dataUrl = captureVideoFrameDataUrl(videoEl, rotate90);
-          if (!dataUrl) return;
-          const code = await decodeDataUrlWithQuagga(dataUrl);
+          let code = null;
+          if (nativeDetector) {
+            try {
+              const detected = await nativeDetector.detect(videoEl);
+              if (detected && detected[0] && isValidEan(detected[0].rawValue)) {
+                code = detected[0].rawValue;
+              }
+            } catch {}
+          }
+          if (!code) {
+            const rotate90 = frameTickCount % 2 === 1;
+            frameTickCount += 1;
+            const dataUrl = captureVideoFrameDataUrl(videoEl, rotate90);
+            if (dataUrl) code = await decodeDataUrlWithQuagga(dataUrl);
+          }
           if (code && barcodeStream) {
             stopBarcodeScanner();
             playBeep();
@@ -1168,7 +1182,7 @@
         } finally {
           isDecodingFrame = false;
         }
-      }, 280);
+      }, 160);
 
       setBarcodeStatus('Skanuję automatycznie — nakieruj na kod (ok. 15–25 cm od puszki).');
     } catch {
