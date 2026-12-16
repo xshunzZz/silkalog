@@ -1107,6 +1107,10 @@ button, input, select {
   gap: 8px;
 }
 
+.macros-grid-4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
 .macro-pill {
   background: var(--bg-input);
   border-radius: var(--radius-sm);

@@ -868,8 +868,10 @@
     document.getElementById('food-carbs-bar').style.width = `${Math.min(100, Math.round((totalC / cGoal) * 100))}%`;
     document.getElementById('food-fat-bar').style.width = `${Math.min(100, Math.round((totalF / fGoal) * 100))}%`;
 
-    document.getElementById('food-extra-totals').textContent =
-      `Błonnik: ${Math.round(totalFiber * 10) / 10} g · Cukry: ${Math.round(totalSugar * 10) / 10} g · Nasycone: ${Math.round(totalSatFat * 10) / 10} g · Sól: ${Math.round(totalSalt * 10) / 10} g`;
+    document.getElementById('food-fiber-total').textContent = `${Math.round(totalFiber * 10) / 10} g`;
+    document.getElementById('food-sugar-total').textContent = `${Math.round(totalSugar * 10) / 10} g`;
+    document.getElementById('food-satfat-total').textContent = `${Math.round(totalSatFat * 10) / 10} g`;
+    document.getElementById('food-salt-total').textContent = `${Math.round(totalSalt * 10) / 10} g`;
 
     const listEl = document.getElementById('food-entries-list');
     if (dayEntries.length === 0) {
